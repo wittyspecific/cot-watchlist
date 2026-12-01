@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COT Watchlist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Nachbau der COTLab-Watchlist (V3.9 Minimal UI): helle Workspace-Karten,
+   Inter, Grün/Rot nur für Richtung. Daten live von publicreporting.cftc.gov. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f8fb,#0b0f14);--panel:light-dark(#fff,#131a22);--line:light-dark(#e3e8ef,#25303b);--line2:light-dark(#eef1f5,#1c252e);
+--ink:light-dark(#101828,#f3f6fb);--soft:light-dark(#344054,#c4cdd7);--mut:light-dark(#667085,#8f9baa);--faint:light-dark(#98a2b3,#6b7785);
+--gbg:light-dark(#ecfdf3,#0f2a1c);--g:light-dark(#15803d,#4ade80);--gb:light-dark(#d7f2df,#1d4430);
+--rbg:light-dark(#fff1f2,#2f1416);--r:light-dark(#dc2626,#f87171);--rb:light-dark(#ffe0e3,#4c1d20);
+--abg:light-dark(#fffaeb,#2d220c);--a:light-dark(#b54708,#fbbf24);--ab:light-dark(#fef0c7,#4a3812);
+--ibg:light-dark(#eef2ff,#1b1f3d);--i:light-dark(#4338ca,#a5b4fc);--ib:light-dark(#dfe3ff,#2e3570);
+--nbg:light-dark(#f2f4f7,#1a222b);--n:light-dark(#667085,#98a4b3);--nb:light-dark(#e4e7ec,#29333e);
+--blue:light-dark(#2563eb,#60a5fa);--bluebg:light-dark(#eef3ff,#16213a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 48px}
+button,select,input{font:inherit;color:inherit}
+.hdr{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.crumb{font-size:12px;color:var(--mut);font-weight:600}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.05;margin:4px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0;font-size:15px}
+.actions{display:flex;align-items:center;gap:10px}
+.status{font-size:12px;color:var(--mut);text-align:right}
+.btn{min-height:40px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:650;cursor:pointer}
+.btn:hover{border-color:var(--faint)}.btn:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visible,.mk:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 12px}
+.kpi{display:flex;align-items:center;gap:13px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
+.k-r{background:var(--bluebg);color:var(--blue)}.k-a{background:var(--gbg);color:var(--g)}.k-w{background:var(--abg);color:var(--a)}.k-c{background:var(--ibg);color:var(--i)}
+.kl{font-size:12px;font-weight:650;color:var(--mut)}.kv{font-size:24px;font-weight:780;line-height:1.15}
+.logic{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 4px;margin-bottom:16px}
+.logic div{display:flex;align-items:center;gap:8px;padding:3px 14px;border-right:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.logic div:last-child{border-right:0}.logic b{color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.d-m{background:var(--g)}.d-u{background:var(--i)}.d-p{background:var(--ink)}
+.filters{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;display:grid;gap:12px;margin-bottom:12px}
+.frow{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:650;color:var(--mut)}
+select,input[type=search]{min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0 10px;font-size:15px}
+input[type=search]{width:min(240px,100%)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:flex-start}
+.chip{min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:700;cursor:pointer;color:var(--soft)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fg{display:grid;gap:4px;align-content:start}.fg>span{font-size:12px;font-weight:650;color:var(--mut)}
+.count{font-size:13px;color:var(--mut);margin:4px 2px 8px}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:clip}
+.th,.tr{display:grid;grid-template-columns:2.2fr 1.7fr 1.2fr 1.3fr 2.2fr 1fr;gap:12px;align-items:center;padding:0 16px}
+.th{font-size:11px;font-weight:750;color:var(--mut);padding-top:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.tr{min-height:64px;padding-top:9px;padding-bottom:9px;border-bottom:1px solid var(--line2);cursor:pointer}
+.tr:hover{background:light-dark(#fafbfd,#161f29)}.tr[aria-expanded=true]{background:light-dark(#f8fafc,#17202a)}
+.mk{all:unset;cursor:pointer;display:grid}.mk b{font-size:14px;font-weight:700}.mk small{color:var(--faint);font-size:12px}
+.stack{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.c{display:inline-flex;align-items:center;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:800;white-space:nowrap;border:1px solid}
+.bull{background:var(--gbg);color:var(--g);border-color:var(--gb)}.bear{background:var(--rbg);color:var(--r);border-color:var(--rb)}
+.neu{background:var(--nbg);color:var(--n);border-color:var(--nb)}.watch{background:var(--abg);color:var(--a);border-color:var(--ab)}.early{background:var(--ibg);color:var(--i);border-color:var(--ib)}
+.age{font-size:11px;color:var(--faint);font-weight:600;white-space:nowrap}.age.fr{color:var(--i)}
+.bias{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;white-space:nowrap}
+.arr{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:12px;font-weight:900;flex:none}
+.a-l{background:#16a34a}.a-s{background:#dc2626}.a-n{background:#98a2b3}
+.plan{font-size:13px;color:var(--soft);font-weight:550;line-height:1.3}
+.sig{display:inline-flex;justify-content:center;min-width:76px}
+.det{border-bottom:1px solid var(--line);background:light-dark(#fbfcfe,#111820);padding:18px 16px 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.box h3{margin:0 0 8px;font-size:12px;color:var(--mut);font-weight:700}
+.big{font-size:30px;font-weight:780;line-height:1}.big small{font-size:13px;color:var(--mut);font-weight:600}
+.kv2{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}.kv2 dt{color:var(--mut)}.kv2 dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.deltas{display:flex;gap:12px;margin:10px 0 2px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--g)}.dn{color:var(--r)}.fl{color:var(--mut)}
+.stages{display:flex;gap:4px;margin:2px 0 8px}.stages i{height:6px;flex:1;border-radius:3px;background:var(--line)}.stages i.on{background:var(--g)}
+.chart{grid-column:1/-1}.fig{position:relative;height:170px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:6px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.load{padding:36px 16px;text-align:center}.bar{height:6px;border-radius:3px;background:var(--line);max-width:420px;margin:14px auto 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+details.more{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+details.more>summary{cursor:pointer;padding:14px 16px;font-weight:700;min-height:44px}
+details.more .in{padding:0 16px 16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;user-select:none}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.prose{font-size:14px;color:var(--soft);max-width:75ch}.prose b{color:var(--ink)}
+.err a{color:inherit;font-weight:700}.err{line-height:1.5;background:var(--rbg);border:1px solid var(--rb);color:var(--r);border-radius:11px;padding:12px 14px;margin:12px 0;font-size:13px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint)}
+button.kpi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:13px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:13px;cursor:pointer}
+button.kpi:hover{border-color:var(--faint)}button.kpi:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.kpi[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.khint{font-size:11px;color:var(--faint);font-weight:600}
+.fhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+.fhead b{font-size:14px}.fhead span{font-size:13px;color:var(--mut);flex:1}
+.link{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:var(--blue);padding:8px 4px;min-height:28px}.link:focus-visible{outline:2px solid var(--blue)}.link[disabled]{color:var(--faint);cursor:default}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.fmore>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--soft);padding:6px 0}
+.fmore .frow{margin-top:8px}
+.th{position:sticky;top:0;z-index:2;background:var(--panel)}
+.sec{display:flex;align-items:center;gap:10px;padding:12px 16px;background:light-dark(#f4f6fa,#10171f);border-bottom:1px solid var(--line);font-size:13px;font-weight:750}
+.sec .n{min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:var(--panel);border:1px solid var(--line);display:inline-grid;place-items:center;font-size:12px;color:var(--soft)}
+.sec small{color:var(--mut);font-weight:550;font-size:12px}
+.sym{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;background:var(--nbg);color:var(--n);font-size:11px;font-weight:700;vertical-align:1px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.logic{grid-template-columns:1fr}.logic div{border-right:0}.det{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.kpi,button.kpi{padding:12px;gap:10px}.ico{width:30px;height:30px;font-size:15px}.kv{font-size:19px}.kpis{gap:8px}}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr}.th{display:none}.tr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px}.tr>:nth-child(1){grid-column:1/-1}.tr>:nth-child(5){grid-column:1/-1}.det{grid-template-columns:1fr}.status{text-align:left}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div>
+      <div class="crumb">COTLab · Research · Positioning Regime</div>
+      <h1>COT Watchlist</h1>
+      <p class="sub">Makro-Kontext und Mikro-Timing auf einen Blick.</p>
+    </div>
+    <div class="actions"><div class="status" id="status">Lade CFTC-Daten …</div><button class="btn" id="reload" type="button">Aktualisieren</button></div>
+  </header>
+
+  <section class="kpis" aria-label="Kennzahlen">
+    <div class="kpi"><div class="ico k-r">◫</div><div><div class="kl">Report</div><div class="kv" id="k-report">—</div></div></div>
+    <button type="button" class="kpi" data-kpi="ALIGNED" aria-pressed="false"><div class="ico k-a">✓</div><div><div class="kl">Aligned</div><div class="kv" id="k-aligned">—</div><div class="khint">Klick filtert</div></div></button>
+    <button type="button" class="kpi" data-kpi="WATCH" aria-pressed="false"><div class="ico k-w">◉</div><div><div class="kl">Watch</div><div class="kv" id="k-watch">—</div><div class="khint">Klick filtert</div></div></button>
+    <button type="button" class="kpi" data-kpi="CONFIRMED" aria-pressed="false"><div class="ico k-c">⌖</div><div><div class="kl">Regime bestätigt</div><div class="kv" id="k-conf">—</div><div class="khint">Klick filtert</div></div></button>
+  </section>
+  <div class="logic">
+    <div><span class="dot d-m"></span><b>Makro</b>&nbsp;= 156W · aktiv ab Release</div>
+    <div><span class="dot d-u"></span><b>Mikro</b>&nbsp;= COT Index 26W · Trigger 90/10</div>
+    <div><span class="dot d-p"></span><b>Priorität</b>&nbsp;= Makro führt nach Release</div>
+  </div>
+
+  <section class="filters" aria-label="Filter">
+    <div class="fhead"><b>Filter</b><span id="factive">keine aktiv</span><button type="button" class="link" id="freset">Alle zurücksetzen</button></div>
+    <div class="frow">
+      <label class="f">Suche<input type="search" id="f-q" placeholder="Markt oder Symbol"></label>
+      <label class="f">Assetklasse<select id="f-asset"></select></label>
+      <label class="f">Richtung<select id="f-dir"><option>Alle Richtungen</option><option>Bullish Reversal</option><option>Bearish Reversal</option></select></label>
+      <label class="f">Gruppieren nach<select id="f-group"><option value="signal">Signal</option><option value="bias">Bias</option><option value="asset">Assetklasse</option><option value="none">Keine (Original-Reihenfolge)</option></select></label>
+    </div>
+    <div class="fgrid">
+      <div class="fg"><span>Bias</span><div class="chips" id="f-bias"></div></div>
+      <div class="fg"><span>Signal</span><div class="chips" id="f-sig"></div></div>
+      <div class="fg"><span>Setup-Phase</span><div class="chips" id="f-phase"></div></div>
+      <div class="fg"><span>Signalalter</span><div class="chips" id="f-age"></div></div>
+    </div>
+    <details class="fmore" id="fmore"><summary>Weitere Filter: Makro-Phase, Mikro-Trigger</summary>
+      <div class="frow">
+        <label class="f">Makro-Phase<select id="f-macro"><option>Alle Makro</option><option>EXTREME</option><option>TRANSITION</option><option>RELEASE</option><option>CONFIRMED</option></select></label>
+        <label class="f">Mikro-Trigger<select id="f-micro"><option>Alle Mikro</option><option>FRESH BULLISH</option><option>FRESH BEARISH</option><option>BULLISH TRIGGER</option><option>BEARISH TRIGGER</option><option>KEIN TRIGGER</option></select></label>
+      </div>
+    </details>
+  </section>
+
+  <div id="errbox"></div>
+  <div class="count" id="count"></div>
+  <div class="tbl" id="tbl">
+    <div class="load" id="load"><div id="load-msg">Verbinde mit publicreporting.cftc.gov …</div><div class="bar"><i id="load-bar"></i></div><div class="age" id="load-sub"></div></div>
+  </div>
+
+  <details class="more"><summary>Alle Märkte · Quant-Details</summary><div class="in"><div class="scroll" id="alltbl"></div></div></details>
+  <details class="more"><summary>Pipeline-Logik</summary><div class="in prose">
+    <p><b>1 · Commercial 156W State.</b> Commercial-Netto-Perzentil über 156 Wochen ≥ 80 = FULL HEDGE, ≤ 20 = LOW HEDGE. Das ist nur ein historisch extremer Zustand, noch keine Richtung.</p>
+    <p><b>2 · Transition.</b> Beobachtet werden Δ1W, Δ2W und Δ4W. Bewegt sich das Perzentil innerhalb der Zone zurück, gilt das als EARLY RELEASE (Makro „TRANSITION“). Erst der Zonenaustritt ist ein bestätigter Release: aus dem oberen Extrem = BULLISH RELEASE, aus dem unteren = BEARISH RELEASE. Ein Release bleibt 6 Wochen aktiv.</p>
+    <p><b>3 · Cross-Group Shift.</b> Sobald ein Markt Richtung Release läuft, werden die Detailreports geladen: bei Finanzwerten Asset Manager + Leveraged Funds (TFF), bei Rohstoffen Producer/Merchant + Managed Money (Disaggregated).</p>
+    <p><b>4 · Regime bestätigt.</b> Release + beide Gruppen drehen + Nonreportables stehen konträr. Dann wird die Makro-Phase zu CONFIRMED.</p>
+    <p><b>Mikro.</b> Letzter Eintritt des 26W-Commercial-COT-Index in die 90/10-Zone. Nur 0–2 Wochen alte Trigger sind „frisch“ und zählen für Bias und Signal. ALIGNED = aktives Makro (Release/Confirmed) + frischer Mikro-Trigger in dieselbe Richtung.</p>
+    <p><b>Bias.</b> LONG/SHORT = Makro und frisches Mikro zeigen in dieselbe Richtung, oder frisches Mikro ohne aktives Makro. LONG BIAS/SHORT BIAS = Makro aktiv, aber Mikro fehlt oder läuft dagegen. WAIT = kein aktives Makro und kein frisches Mikro.</p>
+    <p><b>Abweichungen vom Original.</b> Preisbestätigung (Stufe 5) und 20J-Saisonalität fehlen, weil der Browser keine Yahoo-Kurse laden kann. Vier Märkte, die das Original falschen CFTC-Serien zuordnet, sind auf die richtigen Codes gesetzt: WTI 067651, RBOB 111659, E-mini Dow 124603, E-mini Russell 2000 239742.</p>
+  </div></details>
+  <details class="more" id="probs" hidden><summary id="probs-sum">Datenprobleme</summary><div class="in prose" id="probs-in"></div></details>
+  <p class="foot">Quelle: CFTC Commitments of Traders, Futures Only (Legacy, Disaggregated, TFF) über publicreporting.cftc.gov. Logik nachgebaut aus COTLab V3.9.1. Research-Werkzeug, keine Anlageberatung.</p>
+</div>
+<script>
+/* COT watchlist core: JS port of COTLab src/analysis.py, src/watchlist.py,
+   src/positioning_regime.py, src/dual_horizon_cot.py, src/micro_trigger.py,
+   src/status_age.py, src/watchlist_macro_micro.py and the pipeline helpers of
+   pages/watchlist.py. Pure functions, no DOM. */
+const COT = (() => {
+  const P = {
+    VAL_WEEKS: 156, UPPER: 80, LOWER: 20,
+    COT_WEEKS: 26, RELEASE_ACTIVE_WEEKS: 6,
+    MICRO_UPPER: 90, MICRO_LOWER: 10, MICRO_FRESH_WEEKS: 2,
+  };
+  const NaN_ = Number.NaN;
+  const fin = (x) => typeof x === "number" && Number.isFinite(x);
+  const num = (x) => { const v = typeof x === "number" ? x : parseFloat(x); return Number.isFinite(v) ? v : NaN_; };
+  const sign = (x) => (fin(x) ? (x > 0 ? 1 : x < 0 ? -1 : 0) : 0);
+  const int0 = (x) => { const v = num(x); return fin(v) ? Math.trunc(v) : 0; };
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+  const EXCLUDE_TERMS = ["MICRO", "BASIS", "SWAP", "BALMO", "LAST DAY", "PENULTIMATE",
+    "CALENDAR SPREAD", "DIFFERENTIAL", "DAILY", "MONTHLY"];
+  const FX = new Set(["EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD", "MXN", "BRL", "ZAR"]);
+  const COMMODITY = new Set(["Energy", "Metals", "Grains", "Livestock", "Soft Commodities", "Forest Products"]);
+  const FINANCIAL = new Set(["Currencies", "Cryptocurrencies", "Rates", "Volatility", "Indices"]);
+  const THEME = {
+    ZS: "Sojakomplex", ZM: "Sojakomplex", ZL: "Sojakomplex", ZC: "Getreide", ZW: "Getreide", KE: "Getreide",
+    MWE: "Getreide", ZR: "Getreide", RS: "Ölsaaten", CL: "Rohölkomplex", BZ: "Rohölkomplex", RB: "Rohölkomplex",
+    HO: "Rohölkomplex", GC: "Edelmetalle", SI: "Edelmetalle", LE: "Rindfleisch", GF: "Rindfleisch",
+    ES: "Aktienindizes", NQ: "Aktienindizes", YM: "Aktienindizes", RTY: "Aktienindizes",
+    EUR: "USD-Währungsfaktor", GBP: "USD-Währungsfaktor", JPY: "USD-Währungsfaktor", CHF: "USD-Währungsfaktor",
+    CAD: "USD-Währungsfaktor", AUD: "USD-Währungsfaktor", NZD: "USD-Währungsfaktor", MXN: "USD-Währungsfaktor",
+    USD: "USD-Währungsfaktor", BRL: "USD-Währungsfaktor", ZAR: "USD-Währungsfaktor",
+    BTC: "Krypto", ETH: "Krypto", LBR: "Holz", ZT: "US-Zinskurve", ZF: "US-Zinskurve", ZN: "US-Zinskurve",
+    ZB: "US-Zinskurve", UB: "US-Zinskurve", VIX: "Volatilität",
+  };
+
+  /* ---------- CFTC series resolution (src/cftc.py resolve_market) ---------- */
+  const normalize = (v) => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  const words = (s) => s.split(" ").filter(Boolean).length;
+
+  function resolveMarket(cfg, universe) {
+    if (!universe.length) return null;
+    let latestGlobal = NaN_;
+    for (const r of universe) if (fin(r.latest) && !(r.latest <= latestGlobal)) latestGlobal = r.latest;
+    const aliases = cfg.aliases.map(normalize);
+    const targetEx = normalize(cfg.exchange || "");
+    const targetCode = String(cfg.cftc_code || "").trim();
+    const allowed = new Set((cfg.allow_excluded_terms || []).map(normalize));
+    const cfgName = normalize(cfg.name);
+    let best = null, bestScore = -Infinity;
+    for (const row of universe) {
+      const cRaw = row.commodity_name || "", mRaw = row.market_and_exchange_names || "";
+      const commodity = normalize(cRaw), marketText = normalize(mRaw), combined = normalize(`${cRaw} ${mRaw}`);
+      const code = String(row.cftc_contract_market_code || "").trim();
+      if (targetCode && code === targetCode) return row;
+      if (EXCLUDE_TERMS.some((t) => combined.includes(normalize(t)) && !allowed.has(normalize(t)))) continue;
+      if (FX.has(cfg.symbol)) {
+        if (["XRATE", "CROSS RATE", "CROSSRATE"].some((t) => cRaw.toUpperCase().includes(t) || mRaw.toUpperCase().includes(t))) continue;
+        const up = mRaw.toUpperCase();
+        if (up.includes("/") && !up.includes("U.S. DOLLAR") && !up.includes("US DOLLAR")) continue;
+      }
+      let score;
+      const exact = aliases.filter((a) => a && commodity === a);
+      if (exact.length) score = 300 + Math.max(...exact.map(words)) * 10;
+      else {
+        const prefix = aliases.filter((a) => a && marketText.startsWith(a));
+        if (prefix.length) score = 180 + Math.max(...prefix.map(words)) * 10;
+        else {
+          const sub = aliases.filter((a) => a && combined.includes(a));
+          if (!sub.length) continue;
+          score = 80 + Math.max(...sub.map(words)) * 10;
+        }
+      }
+      if (targetEx && combined.includes(targetEx)) score += 40;
+      if (fin(row.latest) && fin(latestGlobal)) {
+        const age = Math.floor((latestGlobal - row.latest) / 86400000);
+        if (age <= 21) score += 30; else if (age <= 90) score += 10; else score -= Math.min(age / 30, 50);
+      }
+      for (const t of ["XRATE", "CROSS RATE", "CROSSRATE", "E MINI", "MICRO", "SPREAD", "BASIS", "SWAP"]) {
+        if (combined.includes(t) && !cfgName.includes(t)) score -= 100;
+      }
+      if (score > bestScore) { bestScore = score; best = row; }
+    }
+    return best;
+  }
+
+  /* ---------- rolling helpers (pandas semantics, min_periods = window) ---------- */
+  function windowOk(arr, i, w) {
+    if (i < w - 1) return false;
+    for (let j = i - w + 1; j <= i; j++) if (!fin(arr[j])) return false;
+    return true;
+  }
+  function cotIndex(arr, w) {
+    return arr.map((x, i) => {
+      if (!windowOk(arr, i, w)) return NaN_;
+      let lo = Infinity, hi = -Infinity;
+      for (let j = i - w + 1; j <= i; j++) { if (arr[j] < lo) lo = arr[j]; if (arr[j] > hi) hi = arr[j]; }
+      const span = hi - lo;
+      if (span === 0) return NaN_;
+      return Math.min(100, Math.max(0, (100 * (x - lo)) / span));
+    });
+  }
+  function rollingPercentile(arr, w) {
+    return arr.map((x, i) => {
+      if (!windowOk(arr, i, w)) return NaN_;
+      let c = 0;
+      for (let j = i - w + 1; j <= i; j++) if (arr[j] <= x) c++;
+      return (c / w) * 100;
+    });
+  }
+  const diff = (arr, k) => arr.map((x, i) => (i < k ? NaN_ : x - arr[i - k]));
+
+  /* ---------- enrich_cot (fields the watchlist needs) ---------- */
+  function enrich(raw) {
+    const g = (k) => raw.map((r) => num(r[k]));
+    const cl = g("commercial_long"), cs = g("commercial_short");
+    const rl = g("retail_long"), rs = g("retail_short");
+    const nl = g("noncommercial_long"), ns = g("noncommercial_short");
+    const cNet = cl.map((x, i) => x - cs[i]), rNet = rl.map((x, i) => x - rs[i]), nNet = nl.map((x, i) => x - ns[i]);
+    const cIdx = cotIndex(cNet, P.COT_WEEKS), rIdx = cotIndex(rNet, P.COT_WEEKS);
+    const cPct = rollingPercentile(cNet, P.VAL_WEEKS);
+    const rPct = rollingPercentile(rNet, P.VAL_WEEKS), nPct = rollingPercentile(nNet, P.VAL_WEEKS);
+    const c4 = diff(cNet, 4), c8 = diff(cNet, 8);
+    const c4p = rollingPercentile(c4, P.VAL_WEEKS);
+    return raw.map((r, i) => ({
+      report_date: r.report_date, open_interest_all: num(r.open_interest_all),
+      commercial_net: cNet[i], retail_net: rNet[i], noncommercial_net: nNet[i],
+      commercial_index: cIdx[i], retail_index: rIdx[i],
+      commercial_net_percentile: cPct[i], retail_net_percentile: rPct[i], noncommercial_net_percentile: nPct[i],
+      commercial_change_4w: c4[i], commercial_change_8w: c8[i],
+      commercial_acceleration_4w: 2 * c4[i] - c8[i], commercial_change_4w_percentile: c4p[i],
+    }));
+  }
+
+  /* ---------- hedger_cycle_state ---------- */
+  function hedgerCycle(cot, upper = P.UPPER, lower = P.LOWER, activeWeeks = P.RELEASE_ACTIVE_WEEKS) {
+    const valid = cot.filter((r) => fin(r.commercial_net_percentile) && fin(r.commercial_net));
+    const base = { extreme_percentile: NaN_, extreme_index: NaN_, extreme_net: NaN_, entry_date: null, release_date: null };
+    if (valid.length < 2) {
+      return { ...base, state: "NO CYCLE DATA", direction: 0, extreme_direction: 0, phase: "NONE", transition: "NO DATA",
+        extreme_duration: 0, weeks_since_release: NaN_, current_percentile: NaN_, percentile_change_1w: NaN_,
+        percentile_change_2w: NaN_, percentile_change_4w: NaN_, distance_from_extreme: NaN_ };
+    }
+    const pct = valid.map((r) => r.commercial_net_percentile);
+    const zones = pct.map((p) => (p >= upper ? 1 : p <= lower ? -1 : 0));
+    const last = valid.length - 1, zone = zones[last], cur = pct[last];
+    const d1 = last >= 1 ? cur - pct[last - 1] : NaN_;
+    const d2 = last >= 2 ? cur - pct[last - 2] : NaN_;
+    const d4 = last >= 4 ? cur - pct[last - 4] : NaN_;
+    const episode = (end, z) => {
+      let start = end;
+      while (start > 0 && zones[start - 1] === z) start--;
+      const ep = valid.slice(start, end + 1);
+      const ps = ep.map((r) => r.commercial_net_percentile), ns = ep.map((r) => r.commercial_net);
+      const ix = ep.map((r) => r.commercial_index).filter(fin);
+      const pick = z === 1 ? Math.max : Math.min;
+      return { start, end, len: ep.length, xPct: pick(...ps), xNet: pick(...ns), xIdx: ix.length ? pick(...ix) : NaN_ };
+    };
+    const transitionLabel = (z) => {
+      const toward = (z === 1 && ((fin(d1) && d1 < 0) || (fin(d4) && d4 < 0))) || (z === -1 && ((fin(d1) && d1 > 0) || (fin(d4) && d4 > 0)));
+      const away = (z === 1 && ((fin(d1) && d1 > 0) || (fin(d4) && d4 > 0))) || (z === -1 && ((fin(d1) && d1 < 0) || (fin(d4) && d4 < 0)));
+      return toward ? "EARLY RELEASE · STILL EXTREME" : away ? "HEDGE DEEPENING" : "HEDGE STABLE";
+    };
+    const common = { current_percentile: cur, percentile_change_1w: d1, percentile_change_2w: d2, percentile_change_4w: d4 };
+    if (zone !== 0) {
+      const e = episode(last, zone);
+      let state = zone === 1 ? "FULL HEDGE" : "LOW HEDGE";
+      if (e.len > 1) state += " · PERSISTENCE";
+      return { ...common, state, phase: "EXTREME", transition: transitionLabel(zone), direction: 0, extreme_direction: zone,
+        extreme_duration: e.len, weeks_since_release: NaN_, extreme_percentile: e.xPct, extreme_index: e.xIdx,
+        extreme_net: e.xNet, distance_from_extreme: cur - e.xPct, entry_date: valid[e.start].report_date, release_date: null };
+    }
+    let lastX = null;
+    for (let j = last - 1; j >= 0; j--) if (zones[j] !== 0) { lastX = j; break; }
+    if (lastX === null) {
+      return { ...base, ...common, state: "NO ACTIVE CYCLE", phase: "NONE", transition: "NORMAL", direction: 0,
+        extreme_direction: 0, extreme_duration: 0, weeks_since_release: NaN_, distance_from_extreme: NaN_ };
+    }
+    const z = zones[lastX], e = episode(lastX, z);
+    const wsr = last - e.end - 1;
+    const releaseDate = e.end + 1 <= last ? valid[e.end + 1].report_date : null;
+    let state, direction, phase, transition;
+    if (wsr <= activeWeeks) {
+      state = z === 1 ? (wsr === 0 ? "BULLISH RELEASE" : "BULLISH RELEASE · ACTIVE") : (wsr === 0 ? "BEARISH RELEASE" : "BEARISH RELEASE · ACTIVE");
+      direction = z; phase = "RELEASE"; transition = "CONFIRMED RELEASE";
+    } else {
+      state = "POST-RELEASE / NO ACTIVE CYCLE"; direction = 0; phase = "POST-RELEASE"; transition = "NORMALIZED";
+    }
+    return { ...common, state, phase, transition, direction, extreme_direction: z, extreme_duration: e.len,
+      weeks_since_release: wsr, extreme_percentile: e.xPct, extreme_index: e.xIdx, extreme_net: e.xNet,
+      distance_from_extreme: cur - e.xPct, entry_date: valid[e.start].report_date, release_date: releaseDate };
+  }
+
+  /* ---------- micro trigger + status ages ---------- */
+  function microTrigger(cot, upper = P.MICRO_UPPER, lower = P.MICRO_LOWER, freshWeeks = P.MICRO_FRESH_WEEKS) {
+    const frame = cot.filter((r) => fin(r.commercial_index));
+    const empty = { direction: 0, label: "—", age_weeks: -1, fresh: false, trigger_value: NaN_, current_value: NaN_, trigger_report_date: null };
+    if (!frame.length) return empty;
+    const v = frame.map((r) => r.commercial_index);
+    const current = v[v.length - 1];
+    let ev = null;
+    for (let i = 1; i < v.length; i++) {
+      if (v[i - 1] < upper && v[i] >= upper) ev = [i, 1, v[i]];
+      else if (v[i - 1] > lower && v[i] <= lower) ev = [i, -1, v[i]];
+    }
+    if (!ev) return { ...empty, current_value: current };
+    const age = v.length - 1 - ev[0];
+    return { direction: ev[1], label: ev[1] > 0 ? "BULLISH TRIGGER" : "BEARISH TRIGGER", age_weeks: age,
+      fresh: age <= Math.max(0, freshWeeks), trigger_value: ev[2], current_value: current, trigger_report_date: frame[ev[0]].report_date };
+  }
+
+  function transitionAge(cot, extremeDirection, upper = P.UPPER, lower = P.LOWER) {
+    const pct = cot.filter((r) => fin(r.commercial_net_percentile)).map((r) => r.commercial_net_percentile);
+    if (!pct.length) return 0;
+    const last = pct.length - 1, cur = pct[last];
+    const zoneOf = (x) => (fin(x) && x >= upper ? 1 : fin(x) && x <= lower ? -1 : 0);
+    const curZone = zoneOf(cur);
+    const wanted = sign(extremeDirection || curZone);
+    if (wanted === 0 || curZone !== wanted) return 0;
+    const toward = (i) => {
+      const c = pct[i];
+      const d1 = i >= 1 && fin(pct[i - 1]) ? c - pct[i - 1] : NaN_;
+      const d4 = i >= 4 && fin(pct[i - 4]) ? c - pct[i - 4] : NaN_;
+      return wanted > 0 ? (fin(d1) && d1 < 0) || (fin(d4) && d4 < 0) : (fin(d1) && d1 > 0) || (fin(d4) && d4 > 0);
+    };
+    let age = 0;
+    for (let i = last; i >= 0; i--) {
+      if (zoneOf(pct[i]) !== wanted || !toward(i)) break;
+      age++;
+    }
+    return age;
+  }
+
+  function macroAge(cot, cycle) {
+    const phase = String(cycle.phase || "").toUpperCase(), tr = String(cycle.transition || "").toUpperCase();
+    if (phase === "RELEASE") return fin(cycle.weeks_since_release) ? Math.max(1, Math.trunc(cycle.weeks_since_release) + 1) : 1;
+    if (phase === "EXTREME" && tr.includes("EARLY RELEASE")) return transitionAge(cot, cycle.extreme_direction || 0);
+    if (phase === "EXTREME" && fin(cycle.extreme_duration)) return Math.max(0, Math.trunc(cycle.extreme_duration));
+    return 0;
+  }
+
+  /* ---------- net_validation (retail confirmation, detail view only) ---------- */
+  function netValidation(row, direction, cycle) {
+    const retail = row.retail_net_percentile;
+    if (direction === 0 || !fin(retail)) return { status: "NO CONFIRMATION", commercial: false, retail: false };
+    const xp = cycle.extreme_percentile, xd = cycle.extreme_direction || 0;
+    let c, r;
+    if (direction > 0) { c = xd === 1 && fin(xp) && xp >= P.UPPER; r = retail <= P.LOWER; }
+    else { c = xd === -1 && fin(xp) && xp <= P.LOWER; r = retail >= P.UPPER; }
+    return { status: c && r ? "CONFIRMED" : c || r ? "PARTIAL" : "UNCONFIRMED", commercial: c, retail: r };
+  }
+
+  const segmentOf = (cls) => (COMMODITY.has(cls) ? "ROHSTOFFE" : FINANCIAL.has(cls) ? "FINANZWERTE" : "SONSTIGE");
+
+  /* ---------- scan one market (scan_classic_markets row) ---------- */
+  function scanMarket(market, resolved, raw) {
+    const cot = enrich(raw);
+    const valid = cot.filter((r) => fin(r.commercial_net_percentile) && fin(r.noncommercial_net_percentile)
+      && fin(r.retail_net_percentile) && fin(r.commercial_change_4w_percentile));
+    if (!valid.length) throw new Error("Nicht genügend Historie für die aktuellen Scan-Parameter");
+    const latest = valid[valid.length - 1];
+    const cycle = hedgerCycle(cot);
+    const signalDir = int0(cycle.direction);
+    const micro = microTrigger(cot);
+    const mAge = macroAge(cot, cycle);
+    const extremeDir = int0(cycle.extreme_direction);
+    const contextDir = cycle.phase === "RELEASE" ? signalDir : extremeDir;
+    const validationDir = ["EXTREME", "RELEASE"].includes(cycle.phase) ? contextDir : 0;
+    const validation = netValidation(latest, validationDir, cycle);
+    const activeCycle = ["EXTREME", "RELEASE"].includes(cycle.phase);
+    const signalActive = cycle.phase === "RELEASE" && signalDir !== 0;
+    return {
+      segment: segmentOf(market.cls), theme: THEME[market.symbol] || market.name, asset_class: market.cls,
+      market_name: market.name, symbol: market.symbol, ticker: market.ticker, cftc_code: String(resolved.cftc_contract_market_code),
+      commodity_name: resolved.commodity_name || "", official_series: resolved.market_and_exchange_names || "",
+      report_date: latest.report_date,
+      cycle_state: cycle.state, cycle_phase: cycle.phase, cycle_direction: signalDir, extreme_direction: extremeDir,
+      context_direction: contextDir, signal_active: signalActive, extreme_duration: int0(cycle.extreme_duration),
+      weeks_since_release: cycle.weeks_since_release, macro_status_age_weeks: mAge,
+      micro_trigger_direction: int0(micro.direction), micro_trigger_label: micro.label || "—",
+      micro_trigger_age_weeks: Math.trunc(micro.age_weeks), micro_trigger_fresh: !!micro.fresh,
+      micro_trigger_value: micro.trigger_value, micro_current_index_26w: micro.current_value,
+      micro_trigger_report_date: micro.trigger_report_date,
+      extreme_percentile: cycle.extreme_percentile, extreme_net: cycle.extreme_net, transition_state: cycle.transition || "—",
+      entry_date: cycle.entry_date, release_date: cycle.release_date,
+      commercial_percentile_change_1w: cycle.percentile_change_1w, commercial_percentile_change_2w: cycle.percentile_change_2w,
+      commercial_percentile_change_4w: cycle.percentile_change_4w,
+      commercial_index: latest.commercial_index, retail_index: latest.retail_index, commercial_net: latest.commercial_net,
+      commercial_net_percentile: latest.commercial_net_percentile,
+      noncommercial_net_percentile: latest.noncommercial_net_percentile, retail_net_percentile: latest.retail_net_percentile,
+      validation_status: validation.status, active_cycle: activeCycle, qualifies: signalActive && validation.status === "CONFIRMED",
+      history: cot.filter((r) => fin(r.commercial_net_percentile)).slice(-156).map((r) => [r.report_date, r.commercial_net_percentile, r.commercial_index]),
+    };
+  }
+
+  function sortAllMarkets(rows) {
+    return rows.slice().sort((a, b) => cmp(a.segment, b.segment) || cmp(a.theme, b.theme) || cmp(a.market_name, b.market_name) || cmp(a.symbol, b.symbol));
+  }
+
+  /* ---------- cross-group context (src/positioning_regime.py) ---------- */
+  const reportFor = (cls) => (COMMODITY.has(cls) ? "disaggregated" : FINANCIAL.has(cls) ? "tff" : "legacy");
+  function groupSpec(cls) {
+    const t = reportFor(cls);
+    if (t === "tff") return { inst: "asset_manager", instLabel: "Asset Manager", trend: "leveraged_funds", trendLabel: "Leveraged Funds" };
+    if (t === "disaggregated") return { inst: "producer", instLabel: "Producer / Merchant", trend: "managed_money", trendLabel: "Managed Money" };
+    return { inst: "nonreportable", instLabel: "—", trend: "nonreportable", trendLabel: "—" };
+  }
+  const REPORT_FIELDS = {
+    disaggregated: { producer_long: "prod_merc_positions_long", producer_short: "prod_merc_positions_short",
+      managed_money_long: "m_money_positions_long_all", managed_money_short: "m_money_positions_short_all",
+      nonreportable_long: "nonrept_positions_long_all", nonreportable_short: "nonrept_positions_short_all" },
+    tff: { asset_manager_long: "asset_mgr_positions_long", asset_manager_short: "asset_mgr_positions_short",
+      leveraged_funds_long: "lev_money_positions_long", leveraged_funds_short: "lev_money_positions_short",
+      nonreportable_long: "nonrept_positions_long_all", nonreportable_short: "nonrept_positions_short_all" },
+  };
+
+  function classifyGroupTransition(pct, d1, d2, d4, expected) {
+    const dir = sign(expected);
+    if (dir === 0 || !fin(pct)) return { label: "KEIN KONTEXT", tone: "neutral", aligned: false, strong: false, score: 0 };
+    const deltas = [d1, d2, d4], avail = deltas.filter(fin);
+    if (!avail.length) return { label: "N/V", tone: "neutral", aligned: false, strong: false, score: 0 };
+    let ws = 0, wsum = 0;
+    [[d1, 1.0], [d2, 1.5], [d4, 2.5]].forEach(([d, w]) => { if (fin(d)) { ws += dir * d * w; wsum += w; } });
+    const score = wsum ? ws / wsum : 0;
+    const av = avail.filter((d) => dir * d > 0.75).length, ag = avail.filter((d) => dir * d < -0.75).length;
+    const fav = (dir > 0 && pct >= 50) || (dir < 0 && pct <= 50);
+    let label, tone;
+    if (score >= 7.5 && av >= 2) { label = fav ? "DREHT" : "TRENDABBAU"; tone = "good"; }
+    else if (score >= 3.0 && av >= 2) { label = fav ? "DREHT" : "VERLANGSAMT"; tone = "good"; }
+    else if (score >= 1.0 && av >= 1) { label = "VERLANGSAMT"; tone = "warn"; }
+    else if (score <= -3.0 && ag >= 2) { label = "GEGENLÄUFIG"; tone = "bad"; }
+    else { label = "SEITWÄRTS"; tone = "neutral"; }
+    return { label, tone, aligned: score >= 3.0 && av >= 2, strong: score >= 7.5 && av >= 2, score };
+  }
+  function classifyNonreportable(pct, expected) {
+    const dir = sign(expected);
+    if (dir === 0 || !fin(pct)) return { label: "N/V", tone: "neutral", contrarian: false };
+    if (dir > 0) { if (pct <= 20) return { label: "FALSCHE SEITE", tone: "bad", contrarian: true }; if (pct <= 35) return { label: "KONTRÄR", tone: "warn", contrarian: true }; }
+    else { if (pct >= 80) return { label: "FALSCHE SEITE", tone: "bad", contrarian: true }; if (pct >= 65) return { label: "KONTRÄR", tone: "warn", contrarian: true }; }
+    return { label: "GEMISCHT", tone: "neutral", contrarian: false };
+  }
+
+  /* reportRows: [{report_date, <group>_long, <group>_short}] ascending, deduped */
+  function crossGroupContext(cls, reportRows, expected) {
+    const spec = groupSpec(cls);
+    const out = { institutional_label: spec.instLabel, trend_label: spec.trendLabel };
+    if (!reportRows || !reportRows.length) return { ...out, error: "Keine Detailhistorie" };
+    const series = {};
+    for (const key of new Set([spec.inst, spec.trend, "nonreportable"])) {
+      const net = reportRows.map((r) => num(r[`${key}_long`]) - num(r[`${key}_short`]));
+      const pct = rollingPercentile(net, P.VAL_WEEKS);
+      series[key] = { pct, d1: diff(pct, 1), d2: diff(pct, 2), d4: diff(pct, 4) };
+    }
+    const nrPct = series.nonreportable.pct;
+    let li = -1;
+    for (let i = nrPct.length - 1; i >= 0; i--) if (fin(nrPct[i])) { li = i; break; }
+    if (li < 0) return { ...out, error: "Nicht genügend 156W-Historie" };
+    const snap = (k) => { const s = series[k]; const r = { percentile: s.pct[li], delta_1w: s.d1[li], delta_2w: s.d2[li], delta_4w: s.d4[li] };
+      return { ...r, ...classifyGroupTransition(r.percentile, r.delta_1w, r.delta_2w, r.delta_4w, expected) }; };
+    return { ...out, report_date: reportRows[li].report_date, institutional: snap(spec.inst), trend: snap(spec.trend),
+      nonreportable_percentile: nrPct[li], nonreportable: classifyNonreportable(nrPct[li], expected), error: null };
+  }
+
+  function regimeStage(phase, transition, inst, tr, nr, px) {
+    phase = String(phase || "").toUpperCase(); transition = String(transition || "").toUpperCase();
+    inst = inst || {}; tr = tr || {}; nr = nr || {}; px = px || {};
+    if (!["EXTREME", "RELEASE"].includes(phase)) return { stage: 0, label: "NORMAL", tone: "neutral" };
+    let s = { stage: 1, label: "EXTREME WATCH", tone: "bad" };
+    const active = phase === "RELEASE" || transition.includes("EARLY RELEASE");
+    if (active) s = { stage: 2, label: "IN TRANSITION", tone: "warn" };
+    if (active && (inst.aligned || tr.aligned)) s = { stage: 3, label: "CROSS-GROUP SHIFT", tone: "warn" };
+    const confirmed = phase === "RELEASE" && inst.aligned && tr.aligned && nr.contrarian;
+    if (confirmed) s = { stage: 4, label: "REGIME CONFIRMED", tone: "good" };
+    if (confirmed && px.confirming) s = { stage: 5, label: "CONTEXT READY", tone: "good" };
+    return s;
+  }
+
+  /* ---------- pipeline (pages/watchlist.py) ---------- */
+  const expectedDirection = (row) => { let v = int0(row.context_direction); if (v === 0) v = int0(row.extreme_direction); return sign(v); };
+  const towardRelease = (row) => String(row.cycle_phase || "").toUpperCase() === "RELEASE" || String(row.transition_state || "").toUpperCase().includes("EARLY RELEASE");
+  const needsCrossGroup = (row) => ["EXTREME", "RELEASE"].includes(String(row.cycle_phase).toUpperCase()) && towardRelease(row);
+  function commercialTransitionUi(row) {
+    const ph = String(row.cycle_phase || "").toUpperCase(), raw = String(row.transition_state || "").toUpperCase();
+    if (ph === "RELEASE") return ["CONFIRMED", "good"];
+    if (raw.includes("EARLY RELEASE")) return ["EARLY", "warn"];
+    if (raw.includes("DEEPENING")) return ["DEEPENING", "bad"];
+    return ["WAITING", "neutral"];
+  }
+
+  /* crossLookup(row, direction) -> crossGroupContext result or null */
+  function buildPipeline(all, crossLookup) {
+    const rows = [];
+    for (const row of all) {
+      if (!["EXTREME", "RELEASE"].includes(String(row.cycle_phase).toUpperCase())) continue;
+      const direction = expectedDirection(row);
+      const cross = towardRelease(row) ? (crossLookup(row, direction) || { institutional_label: groupSpec(row.asset_class).instLabel, trend_label: groupSpec(row.asset_class).trendLabel, error: "Detailreport nicht geladen" })
+        : { institutional_label: "Asset Manager / Producer", trend_label: "Leveraged / Managed Money", institutional: {}, trend: {}, nonreportable: {}, nonreportable_percentile: NaN_, error: null };
+      const st = regimeStage(row.cycle_phase, row.transition_state, cross.institutional, cross.trend, cross.nonreportable, null);
+      const inst = cross.institutional || {}, tr = cross.trend || {}, nr = cross.nonreportable || {};
+      const [tl, tt] = commercialTransitionUi(row);
+      rows.push({ ...row, expected_direction: direction, commercial_transition_ui: tl, commercial_transition_tone: tt,
+        institutional_label: cross.institutional_label, institutional: inst, trend_group_label: cross.trend_label, trend: tr,
+        nonreportable_pct: num(cross.nonreportable_percentile), nonreportable: nr,
+        institutional_aligned: !!inst.aligned, trend_group_aligned: !!tr.aligned, nonreportable_contrarian: !!nr.contrarian,
+        regime_stage: st.stage, regime_status: st.label, regime_tone: st.tone, cross_group_error: cross.error || null,
+        cross_report_date: cross.report_date || null });
+    }
+    return rows.sort((a, b) => b.regime_stage - a.regime_stage
+      || Math.abs(b.commercial_net_percentile - 50) - Math.abs(a.commercial_net_percentile - 50) || cmp(a.market_name, b.market_name));
+  }
+
+  function pressure156(pct, d1, d2, d4, upper = 80, lower = 20, margin = 10) {
+    const valid = [d1, d2, d4].filter(fin);
+    const pos = valid.filter((x) => x > 0).length, neg = valid.filter((x) => x < 0).length;
+    let sd = 0, sl = "MIXED / FLAT";
+    if (valid.length >= 2 && pos >= 2) { sd = 1; sl = "RISING"; } else if (valid.length >= 2 && neg >= 2) { sd = -1; sl = "FALLING"; }
+    if (!fin(pct)) return { direction: 0, label: "N/V", slope_direction: sd, slope_label: sl, interesting: false };
+    if (pct >= upper) return { direction: 1, label: sd < 0 ? "STRONG BULLISH · FADING" : sd > 0 ? "STRONG BULLISH · BUILDING" : "STRONG BULLISH", slope_direction: sd, slope_label: sl, interesting: true };
+    if (pct <= lower) return { direction: -1, label: sd > 0 ? "STRONG BEARISH · RECOVERING" : sd < 0 ? "STRONG BEARISH · BUILDING" : "STRONG BEARISH", slope_direction: sd, slope_label: sl, interesting: true };
+    if (pct >= upper - margin && sd > 0) return { direction: 1, label: "BULLISH BUILDING", slope_direction: sd, slope_label: sl, interesting: true };
+    if (pct <= lower + margin && sd < 0) return { direction: -1, label: "BEARISH BUILDING", slope_direction: sd, slope_label: sl, interesting: true };
+    return { direction: 0, label: sd > 0 ? "RISING · NOT EXTREME" : sd < 0 ? "FALLING · NOT EXTREME" : "NEUTRAL", slope_direction: sd, slope_label: sl, interesting: false };
+  }
+  function timing26(ci) {
+    if (fin(ci) && ci >= 90) return { direction: 1, label: "BULLISH EXTREME", interesting: true };
+    if (fin(ci) && ci <= 10) return { direction: -1, label: "BEARISH EXTREME", interesting: true };
+    return { direction: 0, label: "NO CURRENT 90/10 EXTREME", interesting: false };
+  }
+
+  function mergeDual(all, pipeline) {
+    const base = pipeline.map((r) => ({ dual_horizon_active: false, dual_156w_direction: 0, dual_26w_direction: 0, ...r }));
+    const bySym = new Map(base.map((r, i) => [r.symbol, i]));
+    const appended = [];
+    for (const src of all) {
+      if (!src.symbol) continue;
+      const idx = bySym.has(src.symbol) ? bySym.get(src.symbol) : null;
+      const hardStage = idx !== null ? int0(base[idx].regime_stage) : 0;
+      const lt = pressure156(src.commercial_net_percentile, src.commercial_percentile_change_1w, src.commercial_percentile_change_2w, src.commercial_percentile_change_4w);
+      const stt = timing26(src.commercial_index);
+      if (!(lt.interesting || stt.interesting || hardStage > 0)) continue;
+      const values = { dual_horizon_active: true, dual_156w_label: lt.label, dual_156w_direction: lt.direction, dual_156w_slope: lt.slope_label,
+        dual_26w_label: stt.label, dual_26w_direction: stt.direction };
+      if (idx !== null) { Object.assign(base[idx], values); continue; }
+      appended.push({ ...src, expected_direction: lt.direction, regime_stage: 0, regime_status: "DUAL-HORIZON WATCH", regime_tone: "neutral",
+        institutional_aligned: false, trend_group_aligned: false, nonreportable_contrarian: false, ...values });
+    }
+    const out = base.concat(appended);
+    const rank = (r) => (r.dual_horizon_active ? 10 : 0) + Math.abs(int0(r.dual_26w_direction)) * 2 + Math.abs(int0(r.dual_156w_direction));
+    return out.sort((a, b) => b.regime_stage - a.regime_stage || rank(b) - rank(a) || cmp(a.market_name, b.market_name));
+  }
+
+  function ensureFreshMicro(all, pipeline) {
+    const syms = new Set(pipeline.map((r) => r.symbol));
+    const appended = [];
+    for (const src of all) {
+      if (syms.has(src.symbol) || !src.micro_trigger_fresh) continue;
+      appended.push({ ...src, expected_direction: sign(num(src.context_direction)), regime_stage: 0, regime_status: "FRESH MICRO",
+        regime_tone: "neutral", institutional_aligned: false, trend_group_aligned: false, nonreportable_contrarian: false, dual_horizon_active: false });
+    }
+    return pipeline.concat(appended);
+  }
+
+  /* ---------- macro / micro decision (src/watchlist_macro_micro.py) ---------- */
+  function directionFromRow(row) {
+    for (const k of ["expected_direction", "context_direction", "extreme_direction", "dual_156w_direction"]) {
+      const v = num(row[k]);
+      if (fin(v) && v !== 0) return sign(v);
+    }
+    return 0;
+  }
+  function macroState(row) {
+    let direction = directionFromRow(row);
+    const sv = num(row.regime_stage), stage = fin(sv) ? Math.max(0, Math.trunc(sv)) : 0;
+    const ph = String(row.cycle_phase || "").toUpperCase(), tr = String(row.transition_state || "").toUpperCase();
+    const dd = sign(num(row.dual_156w_direction));
+    let phase, active;
+    if (stage >= 4 && direction !== 0) { phase = "CONFIRMED"; active = true; }
+    else if (ph === "RELEASE" && direction !== 0) { phase = "RELEASE"; active = true; }
+    else if (tr.includes("EARLY RELEASE") && direction !== 0) { phase = "TRANSITION"; active = false; }
+    else if ((ph === "EXTREME" || dd !== 0) && direction !== 0) { phase = "EXTREME"; active = false; }
+    else { phase = "NEUTRAL"; active = false; direction = 0; }
+    const dt = direction > 0 ? "BULLISH" : direction < 0 ? "BEARISH" : "NEUTRAL";
+    return { direction, phase, label: phase !== "NEUTRAL" ? `${dt} ${phase}` : "NEUTRAL", active };
+  }
+  function microState(row) {
+    const dv = num(row.micro_trigger_direction), direction = fin(dv) ? sign(dv) : 0;
+    const av = num(row.micro_trigger_age_weeks), age = fin(av) ? Math.trunc(av) : -1;
+    let cur = num(row.micro_current_index_26w); if (!fin(cur)) cur = num(row.commercial_index);
+    const fresh = !!row.micro_trigger_fresh && direction !== 0 && age >= 0 && age <= 2;
+    if (direction === 0) return { direction: 0, trade_direction: 0, label: "—", age_weeks: -1, fresh: false, value: cur, trigger_value: NaN_ };
+    return { direction, trade_direction: fresh ? direction : 0, label: direction > 0 ? "BULLISH TRIGGER" : "BEARISH TRIGGER",
+      age_weeks: age, fresh, value: cur, trigger_value: num(row.micro_trigger_value) };
+  }
+  function decide(row) {
+    const macro = macroState(row), micro = microState(row);
+    const md = macro.direction, mi = micro.trade_direction;
+    let bias, plan, signal, bd;
+    if (macro.active && md !== 0) {
+      bd = md;
+      if (mi === md) { bias = md > 0 ? "LONG" : "SHORT"; plan = md > 0 ? "Longs suchen" : "Shorts suchen"; signal = "ALIGNED"; }
+      else if (mi === -md) { bias = md > 0 ? "LONG BIAS" : "SHORT BIAS"; plan = md > 0 ? "Korrektur abwarten" : "Anstieg abwarten"; signal = "WATCH"; }
+      else { bias = md > 0 ? "LONG BIAS" : "SHORT BIAS"; plan = "Frischen Mikro-Trigger abwarten"; signal = "WATCH"; }
+    } else if (mi !== 0) {
+      bd = mi; bias = mi > 0 ? "LONG" : "SHORT";
+      const pre = ["EXTREME", "TRANSITION"].includes(macro.phase);
+      if (md === -mi && pre) plan = mi > 0 ? "Anstieg handeln · Release beobachten" : "Korrektur handeln · Release beobachten";
+      else if (md === mi && pre) plan = mi > 0 ? "Longs suchen · Makro noch Watch" : "Shorts suchen · Makro noch Watch";
+      else plan = mi > 0 ? "Longs suchen" : "Shorts suchen";
+      signal = "WATCH";
+    } else {
+      bd = 0; bias = "WAIT"; plan = ["EXTREME", "TRANSITION"].includes(macro.phase) ? "Frischen Mikro-Trigger abwarten" : "Warten"; signal = "NEUTRAL";
+    }
+    return { macro, micro, bias, bias_direction: bd, plan, signal };
+  }
+
+  function setupPhase(row, d) {
+    d = d || decide(row);
+    const ph = d.macro.phase, md = d.macro.direction;
+    const mt = d.micro.fresh && d.micro.direction ? d.micro.direction : 0;
+    const age = int0(row.macro_status_age_weeks);
+    const freshT = ph === "TRANSITION" && age >= 1 && age <= 2;
+    const R = (key, label, tone, detail) => ({ key, label, tone, detail });
+    if (ph === "EXTREME") {
+      if (md && mt === md) return R("TIMING_WARNING", "TIMING WARNING", "watch", "Mikro bestätigt die erwartete Richtung, Makro ist aber noch im Extrem.");
+      if (md && mt === -md) return R("COUNTER_TIMING", "COUNTER-TIMING", "conflict", "Frisches Mikro läuft gegen die erwartete Makro-Richtung.");
+      return R("EXTREME_WATCH", "EXTREME WATCH", "neutral", "Makro-Extrem beobachten; Timing fehlt noch.");
+    }
+    if (ph === "TRANSITION") {
+      if (freshT && md && mt === md) return R("EARLY_ALIGNMENT", "EARLY ALIGNMENT", "early", "Frischer Makro-Übergang und frisches Mikro-Timing zeigen gemeinsam.");
+      if (md && mt === md) return R("TRANSITION_MICRO", "TRANSITION + MICRO", "watch", "Transition und Mikro zeigen gemeinsam; der Übergang ist nicht mehr ganz frisch.");
+      if (md && mt === -md) return R("TIMING_CONFLICT", "TIMING CONFLICT", "conflict", "Makro-Übergang vorhanden, Mikro-Timing läuft dagegen.");
+      return R("TRANSITION_WAIT", "TRANSITION · WAIT", "neutral", "Makro-Übergang vorhanden; frisches Mikro fehlt.");
+    }
+    if (ph === "RELEASE") {
+      if (md && mt === md) return R("STRUCTURAL_ALIGNMENT", "STRUCTURAL ALIGNMENT", "aligned", "Aktiver Makro-Release und Mikro sind aligned.");
+      if (md && mt === -md) return R("MICRO_PULLBACK", "MICRO PULLBACK", "conflict", "Makro-Release bleibt führend; Mikro zeigt eine Gegenbewegung.");
+      return R("MACRO_LEADS", "RELEASE · MACRO LEADS", "watch", "Aktiver Makro-Release; frisches Mikro fehlt.");
+    }
+    if (ph === "CONFIRMED") {
+      if (md && mt === md) return R("CONFIRMED_ALIGNMENT", "CONFIRMED ALIGNMENT", "aligned", "Bestätigtes Makro-Regime und Mikro sind aligned.");
+      if (md && mt === -md) return R("CONFIRMED_PULLBACK", "CONFIRMED · PULLBACK", "conflict", "Bestätigtes Makro-Regime bleibt führend; Mikro läuft dagegen.");
+      return R("CONFIRMED_MACRO", "CONFIRMED · MACRO", "aligned", "Bestätigtes Makro-Regime ohne frisches Mikro.");
+    }
+    return R("WAIT", "WAIT", "neutral", "Kein aktiver Makro-/Mikro-Phasenkontext.");
+  }
+
+  function phaseGroups(row, d) {
+    d = d || decide(row);
+    const key = setupPhase(row, d).key, mp = d.macro.phase, g = new Set();
+    if (key === "EARLY_ALIGNMENT") g.add("EARLY ALIGNMENT");
+    if (["EARLY_ALIGNMENT", "STRUCTURAL_ALIGNMENT", "CONFIRMED_ALIGNMENT"].includes(key)) g.add("ALIGNMENT");
+    if (["MICRO_PULLBACK", "CONFIRMED_PULLBACK"].includes(key)) g.add("PULLBACK");
+    if (mp === "CONFIRMED") g.add("CONFIRMED");
+    if (mp === "TRANSITION") g.add("TRANSITION");
+    if (["EXTREME_WATCH", "TIMING_WARNING", "TRANSITION_WAIT", "TRANSITION_MICRO", "MACRO_LEADS"].includes(key)) g.add("WATCH");
+    if (["COUNTER_TIMING", "TIMING_CONFLICT", "MICRO_PULLBACK", "CONFIRMED_PULLBACK"].includes(key)) g.add("CONFLICT");
+    return g;
+  }
+  const MICRO_DRIVEN = new Set(["TIMING_WARNING", "COUNTER_TIMING", "EARLY_ALIGNMENT", "TRANSITION_MICRO", "TIMING_CONFLICT",
+    "STRUCTURAL_ALIGNMENT", "MICRO_PULLBACK", "CONFIRMED_ALIGNMENT", "CONFIRMED_PULLBACK"]);
+  function signalAge(row, d) {
+    d = d || decide(row);
+    const key = setupPhase(row, d).key;
+    const mi = Number.isInteger(d.micro.age_weeks) ? d.micro.age_weeks : -1;
+    const v = num(row.macro_status_age_weeks), ma = fin(v) ? Math.trunc(v) : -1;
+    if (MICRO_DRIVEN.has(key) && mi >= 0) return mi;
+    return ma >= 0 ? ma : -1;
+  }
+  function signalAgeBucket(row, d) {
+    const a = signalAge(row, d);
+    return a < 0 ? "N/V" : a === 0 ? "Diese Woche" : a === 1 ? "1W" : a === 2 ? "2W" : a === 3 ? "3W" : "4W+";
+  }
+
+  return { P, THEME, MARKETS: [], normalize, resolveMarket, enrich, hedgerCycle, microTrigger, macroAge, scanMarket, sortAllMarkets,
+    reportFor, groupSpec, REPORT_FIELDS, crossGroupContext, needsCrossGroup, expectedDirection, buildPipeline, mergeDual,
+    ensureFreshMicro, decide, setupPhase, phaseGroups, signalAge, signalAgeBucket, fin, num, sign };
+})();
+if (typeof module !== "undefined") module.exports = COT;
+
+</script>
+<script>
+{
+const C = COT;
+C.MARKETS = [{"cls":"Currencies","name":"Euro FX","symbol":"EUR","ticker":"6E=F","aliases":["EURO FX"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"British Pound","symbol":"GBP","ticker":"6B=F","aliases":["BRITISH POUND"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"Japanese Yen","symbol":"JPY","ticker":"6J=F","aliases":["JAPANESE YEN"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"Swiss Franc","symbol":"CHF","ticker":"6S=F","aliases":["SWISS FRANC"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"Canadian Dollar","symbol":"CAD","ticker":"6C=F","aliases":["CANADIAN DOLLAR"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"Australian Dollar","symbol":"AUD","ticker":"6A=F","aliases":["AUSTRALIAN DOLLAR"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"New Zealand Dollar","symbol":"NZD","ticker":"6N=F","aliases":["NEW ZEALAND DOLLAR","NZ DOLLAR"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"Mexican Peso","symbol":"MXN","ticker":"6M=F","aliases":["MEXICAN PESO"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Currencies","name":"U.S. Dollar Index","symbol":"USD","ticker":"DX-Y.NYB","aliases":["U.S. DOLLAR INDEX","US DOLLAR INDEX","USD INDEX"],"exchange":"ICE FUTURES U.S."},{"cls":"Currencies","name":"Brazilian Real","symbol":"BRL","ticker":"6L=F","aliases":["BRAZILIAN REAL"],"exchange":"CHICAGO MERCANTILE EXCHANGE","cftc_code":"102741"},{"cls":"Currencies","name":"South African Rand","symbol":"ZAR","ticker":"6Z=F","aliases":["SO AFRICAN RAND","SOUTH AFRICAN RAND"],"exchange":"CHICAGO MERCANTILE EXCHANGE","cftc_code":"122741"},{"cls":"Cryptocurrencies","name":"Bitcoin","symbol":"BTC","ticker":"BTC=F","aliases":["BITCOIN"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Cryptocurrencies","name":"Ether","symbol":"ETH","ticker":"ETH=F","aliases":["ETHER CASH SETTLED","ETHER"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Energy","name":"WTI Crude Oil","symbol":"CL","ticker":"CL=F","aliases":["CRUDE OIL, LIGHT SWEET","LIGHT SWEET CRUDE OIL","WTI CRUDE"],"exchange":"NEW YORK MERCANTILE EXCHANGE","cftc_code":"067651"},{"cls":"Energy","name":"Brent Crude Oil","symbol":"BZ","ticker":"BZ=F","aliases":["BRENT LAST DAY"],"exchange":"NEW YORK MERCANTILE EXCHANGE","cftc_code":"06765T","allow_excluded_terms":["LAST DAY"]},{"cls":"Energy","name":"Natural Gas","symbol":"NG","ticker":"NG=F","aliases":["NATURAL GAS"],"exchange":"NEW YORK MERCANTILE EXCHANGE"},{"cls":"Energy","name":"RBOB Gasoline","symbol":"RB","ticker":"RB=F","aliases":["GASOLINE RBOB","RBOB GASOLINE","GASOLINE"],"exchange":"NEW YORK MERCANTILE EXCHANGE","cftc_code":"111659"},{"cls":"Energy","name":"Heating Oil / ULSD","symbol":"HO","ticker":"HO=F","aliases":["HEATING OIL","ULTRA LOW SULFUR DIESEL","NY HARBOR ULSD"],"exchange":"NEW YORK MERCANTILE EXCHANGE"},{"cls":"Metals","name":"Gold","symbol":"GC","ticker":"GC=F","aliases":["GOLD"],"exchange":"COMMODITY EXCHANGE"},{"cls":"Metals","name":"Silver","symbol":"SI","ticker":"SI=F","aliases":["SILVER"],"exchange":"COMMODITY EXCHANGE"},{"cls":"Metals","name":"Copper","symbol":"HG","ticker":"HG=F","aliases":["COPPER"],"exchange":"COMMODITY EXCHANGE"},{"cls":"Metals","name":"Platinum","symbol":"PL","ticker":"PL=F","aliases":["PLATINUM"],"exchange":"NEW YORK MERCANTILE EXCHANGE"},{"cls":"Metals","name":"Palladium","symbol":"PA","ticker":"PA=F","aliases":["PALLADIUM"],"exchange":"NEW YORK MERCANTILE EXCHANGE"},{"cls":"Grains","name":"Corn","symbol":"ZC","ticker":"ZC=F","aliases":["CORN"],"exchange":"CHICAGO BOARD OF TRADE"},{"cls":"Grains","name":"Wheat (SRW)","symbol":"ZW","ticker":"ZW=F","aliases":["WHEAT-SRW","WHEAT SRW","WHEAT"],"exchange":"CHICAGO BOARD OF TRADE"},{"cls":"Grains","name":"Wheat (HRW)","symbol":"KE","ticker":"KE=F","aliases":["WHEAT-HRW","WHEAT HRW"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"001612"},{"cls":"Grains","name":"Wheat (HR Spring)","symbol":"MWE","ticker":"","aliases":["WHEAT-HRSPRING","WHEAT HRSPRING"],"exchange":"MIAX FUTURES EXCHANGE","cftc_code":"001626"},{"cls":"Grains","name":"Rough Rice","symbol":"ZR","ticker":"ZR=F","aliases":["ROUGH RICE"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"039601"},{"cls":"Grains","name":"Canola","symbol":"RS","ticker":"","aliases":["CANOLA"],"exchange":"ICE FUTURES U.S.","cftc_code":"135731"},{"cls":"Grains","name":"Soybeans","symbol":"ZS","ticker":"ZS=F","aliases":["SOYBEANS"],"exchange":"CHICAGO BOARD OF TRADE"},{"cls":"Grains","name":"Soybean Meal","symbol":"ZM","ticker":"ZM=F","aliases":["SOYBEAN MEAL"],"exchange":"CHICAGO BOARD OF TRADE"},{"cls":"Grains","name":"Soybean Oil","symbol":"ZL","ticker":"ZL=F","aliases":["SOYBEAN OIL"],"exchange":"CHICAGO BOARD OF TRADE"},{"cls":"Livestock","name":"Live Cattle","symbol":"LE","ticker":"LE=F","aliases":["LIVE CATTLE"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Livestock","name":"Feeder Cattle","symbol":"GF","ticker":"GF=F","aliases":["FEEDER CATTLE"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Livestock","name":"Lean Hogs","symbol":"HE","ticker":"HE=F","aliases":["LEAN HOGS"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Soft Commodities","name":"Coffee C","symbol":"KC","ticker":"KC=F","aliases":["COFFEE C","COFFEE"],"exchange":"ICE FUTURES U.S."},{"cls":"Soft Commodities","name":"Cocoa","symbol":"CC","ticker":"CC=F","aliases":["COCOA"],"exchange":"ICE FUTURES U.S."},{"cls":"Soft Commodities","name":"Sugar No. 11","symbol":"SB","ticker":"SB=F","aliases":["SUGAR NO. 11","SUGAR #11","SUGAR"],"exchange":"ICE FUTURES U.S."},{"cls":"Soft Commodities","name":"Cotton No. 2","symbol":"CT","ticker":"CT=F","aliases":["COTTON NO. 2","COTTON"],"exchange":"ICE FUTURES U.S."},{"cls":"Soft Commodities","name":"Orange Juice","symbol":"OJ","ticker":"OJ=F","aliases":["FRZN CONCENTRATED ORANGE JUICE","FROZEN CONCENTRATED ORANGE JUICE"],"exchange":"ICE FUTURES U.S.","cftc_code":"040701"},{"cls":"Forest Products","name":"Lumber","symbol":"LBR","ticker":"LBR=F","aliases":["LUMBER"],"exchange":"CHICAGO MERCANTILE EXCHANGE","cftc_code":"058644"},{"cls":"Rates","name":"U.S. Treasury 2Y Note","symbol":"ZT","ticker":"ZT=F","aliases":["UST 2Y NOTE"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"042601"},{"cls":"Rates","name":"U.S. Treasury 5Y Note","symbol":"ZF","ticker":"ZF=F","aliases":["UST 5Y NOTE"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"044601"},{"cls":"Rates","name":"U.S. Treasury 10Y Note","symbol":"ZN","ticker":"ZN=F","aliases":["UST 10Y NOTE"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"043602"},{"cls":"Rates","name":"U.S. Treasury Bond 30Y","symbol":"ZB","ticker":"ZB=F","aliases":["UST BOND"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"020601"},{"cls":"Rates","name":"Ultra U.S. Treasury Bond","symbol":"UB","ticker":"UB=F","aliases":["ULTRA UST BOND"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"020604"},{"cls":"Volatility","name":"VIX Futures","symbol":"VIX","ticker":"^VIX","aliases":["VIX FUTURES"],"exchange":"CBOE FUTURES EXCHANGE","cftc_code":"1170E1"},{"cls":"Indices","name":"E-mini S&P 500","symbol":"ES","ticker":"ES=F","aliases":["E-MINI S&P 500","E-MINI S&P"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Indices","name":"E-mini Nasdaq-100","symbol":"NQ","ticker":"NQ=F","aliases":["E-MINI NASDAQ-100","NASDAQ-100"],"exchange":"CHICAGO MERCANTILE EXCHANGE"},{"cls":"Indices","name":"E-mini Dow","symbol":"YM","ticker":"YM=F","aliases":["E-MINI DOW","DOW JONES"],"exchange":"CHICAGO BOARD OF TRADE","cftc_code":"124603"},{"cls":"Indices","name":"E-mini Russell 2000","symbol":"RTY","ticker":"RTY=F","aliases":["E-MINI RUSSELL 2000","RUSSELL 2000"],"exchange":"CHICAGO MERCANTILE EXCHANGE","cftc_code":"239742"}];
+const API = "https://publicreporting.cftc.gov/resource/";
+const DS = { legacy: "6dca-aqww", disaggregated: "72hh-3qpy", tff: "gpe5-46if" };
+const HISTORY_YEARS = 14;
+const NAME_DE = {"Euro FX":"Euro","British Pound":"Britisches Pfund","Japanese Yen":"Japanischer Yen","Swiss Franc":"Schweizer Franken","Canadian Dollar":"Kanadischer Dollar","Australian Dollar":"Australischer Dollar","New Zealand Dollar":"Neuseeland-Dollar","Mexican Peso":"Mexikanischer Peso","U.S. Dollar Index":"US-Dollar-Index","Brazilian Real":"Brasilianischer Real","South African Rand":"Südafrikanischer Rand","Bitcoin":"Bitcoin","Ether":"Ethereum / Ether","WTI Crude Oil":"WTI-Rohöl","Brent Crude Oil":"Brent-Rohöl","Natural Gas":"Erdgas","RBOB Gasoline":"RBOB-Benzin","Heating Oil / ULSD":"Heizöl / ULSD","Gold":"Gold","Silver":"Silber","Copper":"Kupfer","Platinum":"Platin","Palladium":"Palladium","Corn":"Mais","Wheat (SRW)":"Weizen (SRW)","Wheat (HRW)":"Weizen (HRW)","Wheat (HR Spring)":"Weizen (Hard Red Spring)","Rough Rice":"Rough Rice","Canola":"Canola","Soybeans":"Sojabohnen","Soybean Meal":"Sojaschrot","Soybean Oil":"Sojaöl","Live Cattle":"Lebendrind","Feeder Cattle":"Mastrind","Lean Hogs":"Magere Schweine","Coffee C":"Kaffee C","Cocoa":"Kakao","Sugar No. 11":"Zucker Nr. 11","Cotton No. 2":"Baumwolle Nr. 2","Orange Juice":"Orangensaft","Lumber":"Bauholz / Lumber","U.S. Treasury 2Y Note":"US Treasury 2Y","U.S. Treasury 5Y Note":"US Treasury 5Y","U.S. Treasury 10Y Note":"US Treasury 10Y","U.S. Treasury Bond 30Y":"US Treasury 30Y","Ultra U.S. Treasury Bond":"Ultra US Treasury Bond","VIX Futures":"VIX Futures","E-mini S&P 500":"E-mini S&P 500","E-mini Nasdaq-100":"E-mini Nasdaq-100","E-mini Dow":"E-mini Dow","E-mini Russell 2000":"E-mini Russell 2000"};
+const ASSET_DE = {Currencies:"Währungen",Cryptocurrencies:"Kryptowährungen",Indices:"Indizes",Rates:"US-Zinsen",Volatility:"Volatilität",Energy:"Energie",Metals:"Metalle","Soft Commodities":"Soft-Rohstoffe",Grains:"Getreide",Livestock:"Vieh","Forest Products":"Forstprodukte"};
+const ASSET_ORDER = Object.keys(ASSET_DE);
+const PHASES = ["EARLY ALIGNMENT","ALIGNMENT","PULLBACK","CONFIRMED","TRANSITION","WATCH","CONFLICT"];
+const AGES = ["Diese Woche","1W","2W","3W","4W+"];
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d = 1) => (C.fin(v) ? v.toFixed(d).replace(".", ",") : "—");
+const sfmt = (v, d = 1) => (C.fin(v) ? (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d).replace(".", ",") : "—");
+const deDate = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : "—");
+const nameDe = (n) => NAME_DE[n] || n;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+let state = { all: [], pipe: [], errors: [], report: null, fetchedAt: null };
+let open = new Set();
+const FDEF = { q: "", asset: "Alle Assetklassen", dir: "Alle Richtungen", macro: "Alle Makro", micro: "Alle Mikro", group: "signal", bias: [], sig: [], phase: [], age: [] };
+const F = Object.assign({ group: "signal", bias: [], sig: [], q: "", asset: "Alle Assetklassen", dir: "Alle Richtungen", macro: "Alle Makro", micro: "Alle Mikro", phase: [], age: [] }, store.get("cotwl.filters") || {});
+
+/* ---------- connection diagnosis ---------- */
+let cspBlocked = false;
+document.addEventListener("securitypolicyviolation", (e) => { if (String(e.blockedURI).includes("cftc.gov")) cspBlocked = true; });
+const TEST_URL = "https://publicreporting.cftc.gov/resource/6dca-aqww.json?$limit=1";
+function diagnose() {
+  let framed = false; try { framed = window.top !== window.self; } catch { framed = true; }
+  const safari = /Apple/.test(navigator.vendor || "") && !/CriOS|FxiOS|Edg/.test(navigator.userAgent);
+  if (cspBlocked || framed) return "Diese Ansicht ist eine Vorschau, die keine Internetverbindungen erlaubt (z. B. die Dateivorschau in der Claude-App). <b>Lösung:</b> Datei herunterladen und per Doppelklick direkt im Browser öffnen, am besten in Chrome, Edge oder Firefox.";
+  if (safari && location.protocol === "file:") return "Safari blockiert bei lokal geöffneten Dateien Anfragen an andere Server. <b>Lösung:</b> Datei in Chrome, Edge oder Firefox öffnen. Alternativ in Safari: Einstellungen → Erweitert → „Funktionen für Webentwickler einblenden“, dann im Menü Entwickler → „Lokale Dateibeschränkungen deaktivieren“.";
+  return `Der Browser erreicht publicreporting.cftc.gov nicht. Häufige Ursachen: Werbe-/Tracking-Blocker, Firmen-Firewall, VPN oder keine Internetverbindung. <b>Test:</b> <a href="${TEST_URL}" target="_blank" rel="noopener">diesen CFTC-Link</a> öffnen. Zeigt er Text mit Daten, blockiert ein Add-on die Seite: Blocker für diese Datei pausieren und „Aktualisieren“ klicken.`;
+}
+
+/* ---------- data loading ---------- */
+let bytes = 0;
+function progress(msg, frac, sub) {
+  $("load-msg") && ($("load-msg").textContent = msg);
+  $("load-bar") && ($("load-bar").style.width = Math.round(frac * 100) + "%");
+  $("load-sub") && ($("load-sub").textContent = sub ?? `${(bytes / 1048576).toFixed(1).replace(".", ",")} MB empfangen`);
+}
+async function soda(ds, params) {
+  const url = API + DS[ds] + ".json?" + new URLSearchParams(params).toString();
+  let last;
+  for (let t = 0; t < 3; t++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const txt = await r.text(); bytes += txt.length;
+      return JSON.parse(txt);
+    } catch (e) { last = e; await new Promise((res) => setTimeout(res, 800 * (t + 1))); }
+  }
+  throw last;
+}
+const day = (s) => String(s || "").slice(0, 10);
+const sinceISO = () => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - HISTORY_YEARS); return d.toISOString().slice(0, 10) + "T00:00:00.000"; };
+const chunk = (a, n) => a.reduce((o, x, i) => (i % n ? o[o.length - 1].push(x) : o.push([x]), o), []);
+async function pool(tasks, n, onDone) {
+  const out = new Array(tasks.length); let i = 0, done = 0;
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => {
+    while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); onDone && onDone(++done, tasks.length); }
+  }));
+  return out;
+}
+function groupByCode(rows, map) {
+  const by = {};
+  for (const r of rows) {
+    const code = r.cftc_contract_market_code, o = { report_date: day(r.report_date_as_yyyy_mm_dd), open_interest_all: r.open_interest_all };
+    for (const [k, f] of Object.entries(map)) o[k] = r[f];
+    (by[code] ||= []).push(o);
+  }
+  for (const c in by) { // sort ascending, keep last per date (drop_duplicates keep="last")
+    const m = new Map(); by[c].sort((a, b) => (a.report_date < b.report_date ? -1 : a.report_date > b.report_date ? 1 : 0)).forEach((r) => m.set(r.report_date, r));
+    by[c] = [...m.values()];
+  }
+  return by;
+}
+const LEGACY = { noncommercial_long: "noncomm_positions_long_all", noncommercial_short: "noncomm_positions_short_all", commercial_long: "comm_positions_long_all", commercial_short: "comm_positions_short_all", retail_long: "nonrept_positions_long_all", retail_short: "nonrept_positions_short_all" };
+async function fetchHistories(ds, codes, map, onDone) {
+  const where0 = `report_date_as_yyyy_mm_dd >= '${sinceISO()}'`;
+  const tasks = chunk(codes, 8).map((cs) => () => soda(ds, {
+    $select: ["report_date_as_yyyy_mm_dd", "cftc_contract_market_code", "open_interest_all", ...Object.values(map)].join(","),
+    $where: `cftc_contract_market_code in(${cs.map((c) => `'${c.replace(/'/g, "''")}'`).join(",")}) AND ${where0}`,
+    $order: "report_date_as_yyyy_mm_dd ASC", $limit: 50000 }));
+  return groupByCode((await pool(tasks, 4, onDone)).flat(), map);
+}
+
+async function load() {
+  bytes = 0;
+  $("reload").disabled = true; $("status").textContent = "Lade CFTC-Daten …"; $("errbox").innerHTML = "";
+  if (!state.all.length) $("tbl").innerHTML = `<div class="load"><div id="load-msg"></div><div class="bar"><i id="load-bar"></i></div><div class="age" id="load-sub"></div></div>`;
+  try {
+    progress("Marktliste der CFTC wird geladen …", 0.05);
+    const uniRaw = await soda("legacy", { $select: "market_and_exchange_names,cftc_contract_market_code,commodity_name,max(report_date_as_yyyy_mm_dd) as latest_date",
+      $group: "market_and_exchange_names,cftc_contract_market_code,commodity_name", $limit: 50000 });
+    const uni = uniRaw.map((r) => ({ ...r, latest: Date.parse(day(r.latest_date) + "T00:00:00Z") }));
+    const resolved = [], errors = [];
+    for (const m of C.MARKETS) { const r = C.resolveMarket(m, uni); r ? resolved.push([m, r]) : errors.push({ m, e: "Keine eindeutige CFTC-Serie aufgelöst" }); }
+    progress("Commercial-156W-Zustände werden geprüft …", 0.15);
+    const hist = await fetchHistories("legacy", [...new Set(resolved.map(([, r]) => r.cftc_contract_market_code))], LEGACY,
+      (d, n) => progress(`Commercial-156W-Zustände werden geprüft … ${d}/${n}`, 0.15 + 0.6 * d / n));
+    const all = [];
+    for (const [m, r] of resolved) {
+      const raw = hist[r.cftc_contract_market_code];
+      try { if (!raw || !raw.length) throw new Error("Keine COT-Historie"); all.push(C.scanMarket(m, r, raw)); }
+      catch (e) { errors.push({ m, e: e.message }); }
+    }
+    const sorted = C.sortAllMarkets(all);
+    // Divide & conquer: detailed reports only for markets moving toward a release
+    const need = sorted.filter(C.needsCrossGroup), reports = {};
+    for (const type of ["disaggregated", "tff"]) {
+      const codes = need.filter((r) => C.reportFor(r.asset_class) === type).map((r) => r.cftc_code);
+      if (!codes.length) continue;
+      progress("Transitions und CFTC-Gruppen werden ergänzt …", 0.8);
+      try { reports[type] = await fetchHistories(type, codes, C.REPORT_FIELDS[type]); } catch (e) { reports[type] = {}; errors.push({ m: { name: `${type}-Report`, symbol: "" }, e: "Detailreport nicht ladbar: " + e.message }); }
+    }
+    const lookup = (row, dir) => { const rows = (reports[C.reportFor(row.asset_class)] || {})[row.cftc_code]; return rows ? C.crossGroupContext(row.asset_class, rows, dir) : null; };
+    let pipe = C.buildPipeline(sorted, lookup);
+    pipe = C.mergeDual(sorted, pipe);
+    pipe = C.ensureFreshMicro(sorted, pipe);
+    const report = sorted.reduce((a, r) => (r.report_date > a ? r.report_date : a), "");
+    state = { all: sorted, pipe, errors: errors.map((x) => ({ name: x.m.name, symbol: x.m.symbol, error: x.e })), report, fetchedAt: new Date().toISOString() };
+    store.set("cotwl.cache", state);
+    progress("Fertig", 1);
+  } catch (e) {
+    const cached = state.all.length ? state : store.get("cotwl.cache");
+    $("errbox").innerHTML = `<div class="err"><b>CFTC-Daten konnten nicht geladen werden</b> (${esc(e.message)}).${cached ? " Angezeigt wird der zuletzt gespeicherte Stand." : ""}<br>${diagnose()}</div>`;
+    if (cached) state = cached; else { $("tbl").innerHTML = `<div class="empty">Keine Daten.</div>`; }
+  }
+  $("reload").disabled = false;
+  renderAll();
+}
+
+/* ---------- filters ---------- */
+const BIAS = [["LONG", 1], ["LONG BIAS", 1], ["SHORT", -1], ["SHORT BIAS", -1], ["WAIT", 0]];
+const SIGS = ["ALIGNED", "WATCH", "NEUTRAL"];
+const chip = (v, on, dot) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="${on}">${dot !== undefined ? `<i style="background:${dot > 0 ? "var(--g)" : dot < 0 ? "var(--r)" : "var(--faint)"}"></i>` : ""}${esc(v)}</button>`;
+function buildFilters() {
+  const avail = new Set(state.pipe.map((r) => r.asset_class));
+  const opts = ["Alle Assetklassen", ...ASSET_ORDER.filter((a) => avail.has(a))];
+  if (!opts.includes(F.asset)) F.asset = "Alle Assetklassen";
+  $("f-asset").innerHTML = opts.map((a) => `<option value="${esc(a)}">${esc(ASSET_DE[a] || a)}</option>`).join("");
+  $("f-asset").value = F.asset; $("f-dir").value = F.dir; $("f-macro").value = F.macro; $("f-micro").value = F.micro; $("f-q").value = F.q; $("f-group").value = F.group;
+  $("f-bias").innerHTML = BIAS.map(([b, d]) => chip(b, F.bias.includes(b), d)).join("");
+  $("f-sig").innerHTML = SIGS.map((v) => chip(v, F.sig.includes(v))).join("");
+  $("f-phase").innerHTML = PHASES.map((v) => chip(v, F.phase.includes(v))).join("");
+  $("f-age").innerHTML = AGES.map((v) => chip(v, F.age.includes(v))).join("");
+  if (F.macro !== "Alle Makro" || F.micro !== "Alle Mikro") $("fmore").open = true;
+}
+function activeFilters() {
+  const a = [];
+  if (F.q.trim()) a.push(`Suche „${F.q.trim()}“`);
+  if (F.asset !== FDEF.asset) a.push(ASSET_DE[F.asset] || F.asset);
+  if (F.dir !== FDEF.dir) a.push(F.dir);
+  if (F.bias.length) a.push("Bias: " + F.bias.join(", "));
+  if (F.sig.length) a.push("Signal: " + F.sig.join(", "));
+  if (F.phase.length) a.push("Phase: " + F.phase.join(", "));
+  if (F.age.length) a.push("Alter: " + F.age.join(", "));
+  if (F.macro !== FDEF.macro) a.push("Makro: " + F.macro);
+  if (F.micro !== FDEF.micro) a.push("Mikro: " + F.micro);
+  return a;
+}
+function matches(row, d) {
+  const q = F.q.trim().toLowerCase();
+  if (q && !(`${nameDe(row.market_name)} ${row.market_name} ${row.symbol}`.toLowerCase().includes(q))) return false;
+  if (F.asset !== "Alle Assetklassen" && row.asset_class !== F.asset) return false;
+  const ed = C.num(row.expected_direction);
+  if (F.dir === "Bullish Reversal" && !(ed > 0)) return false;
+  if (F.dir === "Bearish Reversal" && !(ed < 0)) return false;
+  if (F.bias.length && !F.bias.includes(d.bias)) return false;
+  if (F.sig.length && !F.sig.includes(d.signal)) return false;
+  if (F.macro !== "Alle Makro" && d.macro.phase !== F.macro) return false;
+  const md = d.micro.direction, mf = d.micro.fresh;
+  const mOk = { "Alle Mikro": true, "BULLISH TRIGGER": md > 0, "BEARISH TRIGGER": md < 0, "FRESH BULLISH": md > 0 && mf, "FRESH BEARISH": md < 0 && mf, "KEIN TRIGGER": md === 0 }[F.micro];
+  if (!mOk) return false;
+  if (F.phase.length) { const g = C.phaseGroups(row, d); if (!F.phase.some((p) => g.has(p))) return false; }
+  if (F.age.length && !F.age.includes(C.signalAgeBucket(row, d))) return false;
+  return true;
+}
+
+/* ---------- rendering ---------- */
+const dirCls = (d) => (d > 0 ? "bull" : d < 0 ? "bear" : "neu");
+const toneCls = { early: "early", aligned: "bull", watch: "watch", conflict: "bear", neutral: "neu" };
+function rowHtml(row, i) {
+  const d = row._d, ph = C.setupPhase(row, d), m = d.macro, mi = d.micro, bd = d.bias_direction;
+  const mAge = C.fin(C.num(row.macro_status_age_weeks)) ? Math.trunc(row.macro_status_age_weeks) : 0;
+  const macroAge = mAge > 0 ? `<span class="age">${m.phase === "CONFIRMED" ? "Release seit" : "seit"} ${mAge}W</span>` : "";
+  const microAge = mi.direction !== 0 && mi.age_weeks >= 0 ? `<span class="age${mi.fresh ? " fr" : ""}">${mi.age_weeks === 0 ? "diese Woche" : `vor ${mi.age_weeks}W`}</span>` : "";
+  const sig = d.signal, sigCls = sig === "ALIGNED" ? "bull" : sig === "WATCH" ? "watch" : "neu";
+  const id = `r${i}`, ex = open.has(row.symbol);
+  return `<div class="tr" role="button" tabindex="0" data-sym="${esc(row.symbol)}" aria-expanded="${ex}" aria-controls="${id}">
+    <div class="mk"><b>${esc(nameDe(row.market_name))}<span class="sym">${esc(row.symbol)}</span></b><small>${esc(ASSET_DE[row.asset_class] || row.asset_class)}</small></div>
+    <div class="stack"><span class="c ${dirCls(m.direction)}">${esc(m.label)}</span>${macroAge}</div>
+    <div class="stack"><span class="c ${dirCls(mi.direction)}">${mi.direction > 0 ? "Bullish" : mi.direction < 0 ? "Bearish" : "—"}</span>${microAge}</div>
+    <div class="bias"><span class="arr ${bd > 0 ? "a-l" : bd < 0 ? "a-s" : "a-n"}">${bd > 0 ? "↑" : bd < 0 ? "↓" : "–"}</span>${esc(d.bias)}</div>
+    <div class="stack"><span class="c ${toneCls[ph.tone] || "neu"}" title="${esc(ph.detail)}">${esc(ph.label)}</span><span class="plan">${esc(d.plan)}</span></div>
+    <div><span class="c sig ${sigCls}">${esc(sig)}</span></div>
+  </div>${ex ? detailHtml(row, id) : ""}`;
+}
+const arrowDelta = (v, towardDir) => {
+  if (!C.fin(v)) return `<span class="fl">—</span>`;
+  const cls = v === 0 || !towardDir ? "fl" : Math.sign(v) === Math.sign(towardDir) ? "up" : "dn";
+  return `<span class="${cls}">${v > 0 ? "↑" : v < 0 ? "↓" : "→"} ${sfmt(v)}</span>`;
+};
+function groupLine(label, g) {
+  if (!g || !C.fin(g.percentile)) return `<dt>${esc(label)}</dt><dd>—</dd>`;
+  return `<dt>${esc(label)}</dt><dd>${fmt(g.percentile)} · <span class="${g.tone === "good" ? "up" : g.tone === "bad" ? "dn" : "fl"}">${esc(g.label)}</span></dd>`;
+}
+function detailHtml(row, id) {
+  const pct = row.commercial_net_percentile, xd = C.num(row.extreme_direction) || 0;
+  const toward = -xd; // a move out of the extreme is "good"
+  const stage = C.num(row.regime_stage) || 0;
+  const cross = row.institutional && C.fin(row.institutional.percentile);
+  const crossBox = cross ? `<dl class="kv2">${groupLine(row.institutional_label, row.institutional)}${groupLine(row.trend_group_label, row.trend)}
+      <dt>Nonreportable</dt><dd>${fmt(row.nonreportable_pct)} · ${esc((row.nonreportable || {}).label || "—")}</dd></dl>`
+    : `<p class="plan">${["EXTREME", "RELEASE"].includes(row.cycle_phase) ? "Wird erst geladen, wenn das Commercial-Perzentil Richtung Release läuft." : "Kein aktiver 156W-Zyklus."}${row.cross_group_error ? " (" + esc(row.cross_group_error) + ")" : ""}</p>`;
+  return `<div class="det" id="${id}">
+    <div class="box"><h3>Commercial Netto · 156W-Perzentil</h3>
+      <div class="big">${fmt(pct)} <small>/ 100</small></div>
+      <div class="deltas">${[["1W", row.commercial_percentile_change_1w], ["2W", row.commercial_percentile_change_2w], ["4W", row.commercial_percentile_change_4w]].map(([l, v]) => `<span>Δ${l} ${arrowDelta(v, toward)}</span>`).join("")}</div>
+      <dl class="kv2"><dt>Zustand</dt><dd>${esc(row.cycle_state)}</dd><dt>Transition</dt><dd>${esc(row.transition_state)}</dd>
+      ${C.fin(row.extreme_percentile) ? `<dt>Episoden-Extrem</dt><dd>${fmt(row.extreme_percentile)} · ${row.extreme_duration}W</dd><dt>Extrem seit</dt><dd>${deDate(row.entry_date)}</dd>` : ""}
+      ${row.release_date ? `<dt>Release am</dt><dd>${deDate(row.release_date)}</dd>` : ""}</dl></div>
+    <div class="box"><h3>Mikro · COT-Index 26W</h3>
+      <div class="big">${fmt(row.commercial_index, 0)} <small>/ 100</small></div>
+      <dl class="kv2" style="margin-top:10px"><dt>Letzter 90/10-Trigger</dt><dd>${row.micro_trigger_direction ? (row.micro_trigger_direction > 0 ? "Bullish" : "Bearish") + " · " + fmt(row.micro_trigger_value, 0) : "—"}</dd>
+      <dt>Trigger-Woche</dt><dd>${deDate(row.micro_trigger_report_date)}</dd><dt>Retail-Index 26W</dt><dd>${fmt(row.retail_index, 0)}</dd></dl></div>
+    <div class="box"><h3>Bestätigung · 156W</h3>
+      <dl class="kv2"><dt>Retail (Nonreportable)</dt><dd>${fmt(row.retail_net_percentile)}</dd><dt>Non-Commercial</dt><dd>${fmt(row.noncommercial_net_percentile)}</dd>
+      <dt>Validierung</dt><dd>${esc(row.validation_status)}</dd><dt>Commercial Netto</dt><dd>${C.fin(row.commercial_net) ? row.commercial_net.toLocaleString("de-DE") : "—"}</dd></dl></div>
+    <div class="box"><h3>Regime-Stufe · ${stage}/4</h3>
+      <div class="stages">${[1, 2, 3, 4].map((s) => `<i class="${s <= stage ? "on" : ""}"></i>`).join("")}</div>
+      <div class="plan" style="margin-bottom:8px">${esc(row.regime_status || "—")}</div>${crossBox}</div>
+    <div class="box chart"><h3>Verlauf · letzte 3 Jahre</h3><div class="fig" data-sym="${esc(row.symbol)}"></div>
+      <div class="legend"><span style="--c:var(--blue)">Commercial 156W-Perzentil</span><span style="--c:var(--faint)">COT-Index 26W</span><span style="--c:var(--line)">Zonen 80 / 20</span></div>
+      <p class="age" style="margin-top:6px">${esc(row.official_series)} · CFTC-Code ${esc(row.cftc_code)}</p></div>
+  </div>`;
+}
+function drawCharts() {
+  for (const fig of document.querySelectorAll(".fig[data-sym]")) {
+    const v2 = fig.dataset.mode === "v2";
+    const row = state.pipe.find((r) => r.symbol === fig.dataset.sym); if (!row || !row.history) continue;
+    const draw = () => {
+      const W = fig.clientWidth, H = fig.clientHeight, h = row.history, n = h.length; if (!W || n < 2) return;
+      const pl = 30, pr = 8, pt = 8, pb = 20, x = (i) => pl + (i / (n - 1)) * (W - pl - pr), y = (v) => pt + (1 - v / 100) * (H - pt - pb);
+      const path = (k) => h.map((p, i) => (C.fin(p[k]) ? `${i && C.fin(h[i - 1][k]) ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}` : "")).join("");
+      const yr = []; let last = "";
+      h.forEach((p, i) => { const yy = p[0].slice(0, 4); if (yy !== last && i > 3 && W > 420) yr.push(`<text x="${x(i)}" y="${H - 4}" font-size="11" fill="var(--faint)" text-anchor="middle">${yy}</text>`); last = yy; });
+      const hl = (v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--faint)" stroke-dasharray="3 4" stroke-width="1"/>`;
+      fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="156W-Perzentil-Verlauf">
+        <rect x="${pl}" y="${y(100)}" width="${W - pl - pr}" height="${y(80) - y(100)}" fill="var(--gbg)"/><rect x="${pl}" y="${y(20)}" width="${W - pl - pr}" height="${y(0) - y(20)}" fill="var(--rbg)"/>
+        ${v2 ? hl(70) + hl(30) : ""}
+        ${(v2 ? [0, 20, 30, 70, 80, 100] : [0, 20, 50, 80, 100]).map((v) => `<text x="${pl - 6}" y="${y(v) + 4}" font-size="11" fill="var(--faint)" text-anchor="end">${v}</text>`).join("")}
+        ${yr.join("")}
+        <path d="${path(2)}" fill="none" stroke="var(--faint)" stroke-width="1"/>
+        <path d="${path(1)}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="${x(n - 1)}" cy="${y(h[n - 1][1])}" r="3.5" fill="var(--blue)"/></svg>`;
+    };
+    draw(); new ResizeObserver(draw).observe(fig);
+  }
+}
+
+/* ---------- table ---------- */
+const GROUPS = {
+  signal: { key: (r) => r._d.signal, order: SIGS, label: (k) => k, hint: { ALIGNED: "Makro aktiv + frisches Mikro in dieselbe Richtung", WATCH: "Makro aktiv oder frisches Mikro, aber nicht beides", NEUTRAL: "kein aktiver Bias" } },
+  bias: { key: (r) => r._d.bias, order: BIAS.map((b) => b[0]), label: (k) => k, hint: { LONG: "Makro + Mikro long oder frisches Mikro long", "LONG BIAS": "Makro long, Mikro fehlt oder läuft dagegen", SHORT: "Makro + Mikro short oder frisches Mikro short", "SHORT BIAS": "Makro short, Mikro fehlt oder läuft dagegen", WAIT: "abwarten" } },
+  asset: { key: (r) => r.asset_class, order: ASSET_ORDER, label: (k) => ASSET_DE[k] || k, hint: {} },
+};
+function renderTable() {
+  const rows = state.pipe.map((r) => (r._d = C.decide(r), r)).filter((r) => matches(r, r._d));
+  const act = activeFilters();
+  $("factive").textContent = act.length ? `${act.length} aktiv · ${act.join(" · ")}` : "keine aktiv";
+  $("freset").disabled = !act.length;
+  for (const b of document.querySelectorAll("button.kpi")) {
+    const k = b.dataset.kpi;
+    b.setAttribute("aria-pressed", k === "CONFIRMED" ? F.macro === "CONFIRMED" : F.sig.length === 1 && F.sig[0] === k);
+  }
+  $("count").textContent = state.pipe.length ? `${rows.length} von ${state.pipe.length} Märkten mit aktivem COT-Kontext · Klick auf eine Zeile öffnet die Details` : "";
+  if (!state.pipe.length) { $("tbl").innerHTML = `<div class="empty"><b>Keine aktiven Positionierungszyklen</b><br>Aktuell steht kein Markt in einer 156W-Extrem- oder aktiven Release-Phase.</div>`; return; }
+  let body = "";
+  if (!rows.length) body = `<div class="empty"><b>Keine Märkte in dieser Auswahl</b><br>Filter lockern oder „Alle zurücksetzen“.</div>`;
+  else if (F.group === "none" || !GROUPS[F.group]) body = rows.map(rowHtml).join("");
+  else {
+    const G = GROUPS[F.group]; let i = 0;
+    for (const k of G.order) {
+      const g = rows.filter((r) => G.key(r) === k); if (!g.length) continue;
+      body += `<div class="sec">${esc(G.label(k))}<span class="n">${g.length}</span><small>${esc(G.hint[k] || "")}</small></div>` + g.map((r) => rowHtml(r, i++)).join("");
+    }
+  }
+  $("tbl").innerHTML = `<div class="th"><div>Markt</div><div>Makro</div><div>Mikro</div><div>Bias</div><div>Phase / Plan</div><div>Signal</div></div>` + body;
+  drawCharts();
+}
+let sortKey = "commercial_net_percentile", sortDir = -1;
+const COLS = [["market_name", "Markt"], ["asset_class", "Assetklasse"], ["commercial_net_percentile", "Comm. 156W", 1], ["commercial_percentile_change_4w", "Δ4W", 1],
+  ["cycle_state", "Zustand"], ["transition_state", "Transition"], ["commercial_index", "COT-Index 26W", 1], ["retail_net_percentile", "Retail 156W", 1], ["noncommercial_net_percentile", "NC 156W", 1], ["report_date", "Report"]];
+function renderAllTable() {
+  const rows = state.all.slice().sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (typeof x === "number" ? (C.fin(x) ? x : -1e9) - (C.fin(y) ? y : -1e9) : String(x).localeCompare(String(y))) * sortDir; });
+  $("alltbl").innerHTML = `<table><thead><tr>${COLS.map(([k, l, n]) => `<th class="${n ? "n" : ""}" data-k="${k}">${l}${k === sortKey ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>`
+    + rows.map((r) => `<tr><td>${esc(nameDe(r.market_name))} · ${esc(r.symbol)}</td><td>${esc(ASSET_DE[r.asset_class] || r.asset_class)}</td><td class="n">${fmt(r.commercial_net_percentile)}</td><td class="n">${sfmt(r.commercial_percentile_change_4w)}</td><td>${esc(r.cycle_state)}</td><td>${esc(r.transition_state)}</td><td class="n">${fmt(r.commercial_index, 0)}</td><td class="n">${fmt(r.retail_net_percentile)}</td><td class="n">${fmt(r.noncommercial_net_percentile)}</td><td>${deDate(r.report_date)}</td></tr>`).join("")
+    + `</tbody></table>`;
+}
+function renderAll() {
+  const ds = state.pipe.map((r) => C.decide(r));
+  $("k-report").textContent = deDate(state.report);
+  $("k-aligned").textContent = ds.filter((d) => d.signal === "ALIGNED").length;
+  $("k-watch").textContent = ds.filter((d) => d.signal === "WATCH").length;
+  $("k-conf").textContent = state.pipe.filter((r) => (C.num(r.regime_stage) || 0) >= 4).length;
+  $("status").textContent = state.fetchedAt ? `${state.all.length} Märkte geladen · ${new Date(state.fetchedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}` : "";
+  const p = state.errors || [];
+  $("probs").hidden = !p.length; $("probs-sum").textContent = `Datenprobleme · ${p.length} Märkte`;
+  $("probs-in").innerHTML = p.map((e) => `<div>${esc(nameDe(e.name))}${e.symbol ? " · " + esc(e.symbol) : ""}: ${esc(e.error)}</div>`).join("");
+  buildFilters(); renderTable(); renderAllTable();
+}
+
+/* ---------- events ---------- */
+const saveF = () => store.set("cotwl.filters", F);
+const refresh = () => { saveF(); renderTable(); };
+$("f-q").addEventListener("input", (e) => { F.q = e.target.value; refresh(); });
+for (const [id, k] of [["f-asset", "asset"], ["f-dir", "dir"], ["f-macro", "macro"], ["f-micro", "micro"], ["f-group", "group"]]) $(id).addEventListener("change", (e) => { F[k] = e.target.value; refresh(); });
+for (const [id, k] of [["f-bias", "bias"], ["f-sig", "sig"], ["f-phase", "phase"], ["f-age", "age"]]) $(id).addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return; const v = b.dataset.v;
+  F[k] = F[k].includes(v) ? F[k].filter((x) => x !== v) : [...F[k], v]; b.setAttribute("aria-pressed", F[k].includes(v)); refresh(); });
+for (const b of document.querySelectorAll("button.kpi")) b.addEventListener("click", () => {
+  const k = b.dataset.kpi;
+  if (k === "CONFIRMED") F.macro = F.macro === "CONFIRMED" ? "Alle Makro" : "CONFIRMED";
+  else F.sig = F.sig.length === 1 && F.sig[0] === k ? [] : [k];
+  buildFilters(); refresh(); });
+$("freset").addEventListener("click", () => { Object.assign(F, JSON.parse(JSON.stringify(FDEF)), { group: F.group }); buildFilters(); refresh(); });
+const toggle = (tr) => { const s = tr.dataset.sym; open.has(s) ? open.delete(s) : open.add(s); renderTable(); const n = document.querySelector(`.tr[data-sym="${CSS.escape(s)}"]`); n && n.focus(); };
+$("tbl").addEventListener("click", (e) => { const tr = e.target.closest(".tr"); if (tr) toggle(tr); });
+$("tbl").addEventListener("keydown", (e) => { const tr = e.target.closest(".tr"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(tr); } });
+$("alltbl").addEventListener("click", (e) => { const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (typeof state.all[0]?.[k] === "number" ? -1 : 1); sortKey = k; renderAllTable(); });
+$("reload").addEventListener("click", load);
+
+const cached = store.get("cotwl.cache");
+if (cached && cached.all && cached.all.length) { state = cached; renderAll(); }
+load();
+}
+</script>
+</body>
+</html>
